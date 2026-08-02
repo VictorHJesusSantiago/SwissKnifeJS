@@ -21,7 +21,6 @@ const SPARK_CHARS: Record<TestTrendPoint["outcome"], string> = {
   missing: "·"
 };
 
-/** Builds a per-test trend across the last N runs kept in local history (no external deps). */
 export function buildTrends(history: TestHistory, windowSize = 30): TestTrend[] {
   const runs = history.runs.slice(-windowSize);
   const titles = new Set(runs.flatMap((run) => run.tests.map((test) => test.title)));
@@ -60,7 +59,6 @@ function svgSparkline(points: TestTrendPoint[]): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" role="img" aria-label="tendência">${bars}</svg>`;
 }
 
-/** Renders a Markdown report with an ASCII sparkline and an inline SVG chart per test. */
 export function renderTrendReportMarkdown(history: TestHistory, windowSize = 30): string {
   const trends = buildTrends(history, windowSize);
   const lines: string[] = [

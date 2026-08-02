@@ -13,7 +13,6 @@ export interface QuarantineList {
   entries: QuarantineEntry[];
 }
 
-/** A run is intermittent when at least one attempt failed but the test's final outcome passed. */
 export function isIntermittent(attempts: Outcome[] | undefined): boolean {
   if (!attempts || attempts.length < 2) return false;
   const last = attempts.at(-1);
@@ -36,10 +35,6 @@ export function isQuarantined(list: QuarantineList, title: string): boolean {
   return list.entries.some((entry) => entry.title === title);
 }
 
-/**
- * Scans the latest batch of test results, adds any newly detected intermittent
- * tests to the quarantine list (or bumps their occurrence count) and persists it.
- */
 export async function updateQuarantine(file: string, tests: TestRun[]): Promise<QuarantineList> {
   const list = await loadQuarantine(file);
   const now = new Date().toISOString();
@@ -74,7 +69,6 @@ export interface PartitionedTests {
   quarantined: TestRun[];
 }
 
-/** Splits tests into the ones that should still gate the run and the quarantined ones, reported separately. */
 export function partitionByQuarantine(list: QuarantineList, tests: TestRun[]): PartitionedTests {
   const active: TestRun[] = [];
   const quarantined: TestRun[] = [];

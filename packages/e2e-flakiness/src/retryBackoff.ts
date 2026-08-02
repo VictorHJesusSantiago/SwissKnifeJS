@@ -6,7 +6,6 @@ export interface BackoffConfig {
   strategy: BackoffStrategy;
 }
 
-/** Pattern matched against a test title (substring or /regex/ literal) to override the default config. */
 export interface BackoffRule extends BackoffConfig {
   pattern: string;
 }
@@ -32,7 +31,6 @@ function patternMatches(pattern: string, title: string): boolean {
   return title.includes(pattern);
 }
 
-/** Resolves the effective backoff config for a given test title, most specific (last matching) rule wins. */
 export function resolveConfig(config: BackoffConfigFile, title: string): BackoffConfig {
   let resolved: BackoffConfig = config.default;
   for (const rule of config.rules) {
@@ -43,7 +41,6 @@ export function resolveConfig(config: BackoffConfigFile, title: string): Backoff
   return resolved;
 }
 
-/** Delay (ms) to wait before attempt `attemptIndex` (1-based: the first retry is attemptIndex = 1). */
 export function computeDelay(config: BackoffConfig, attemptIndex: number): number {
   if (attemptIndex < 1) return 0;
   if (config.strategy === "exponential") return Math.round(config.delayMs * 2 ** (attemptIndex - 1));
