@@ -27,7 +27,6 @@ export interface ConfigDiff {
   equivalent: boolean;
 }
 
-/** Cada provedor guarda tags/labels sob uma chave e formato diferentes. */
 const TAG_KEYS: Record<ProviderName, string> = { aws: "Tags", azure: "Tags", gcp: "labels" };
 
 const COMPARABLE_FIELDS = ["name", "region"] as const;
@@ -36,14 +35,12 @@ export function normalizeTags(config: CloudConfig): Record<string, string> {
   const raw = config[TAG_KEYS[config.provider]];
   const tags: Record<string, string> = {};
   if (Array.isArray(raw)) {
-    // formato AWS: [{ Key, Value }, ...]
     for (const entry of raw) {
       if (entry && typeof entry === "object" && "Key" in entry && "Value" in entry) {
         tags[String((entry as Record<string, unknown>).Key)] = String((entry as Record<string, unknown>).Value);
       }
     }
   } else if (raw && typeof raw === "object") {
-    // formato Azure/GCP: { chave: valor }
     for (const [key, value] of Object.entries(raw as Record<string, unknown>)) tags[key] = String(value);
   }
   return tags;
