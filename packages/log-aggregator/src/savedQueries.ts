@@ -9,7 +9,6 @@ export interface SavedQuery {
   createdAt: string;
 }
 
-/** Armazena filtros de busca nomeados e reutilizáveis (query DSL) em um arquivo JSON local. */
 export class SavedQueryStore {
   constructor(private readonly file: string) {}
 
