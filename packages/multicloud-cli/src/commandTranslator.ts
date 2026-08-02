@@ -6,7 +6,6 @@ export interface CommandTemplate {
   gcp: string;
 }
 
-/** Dicionário estático e extensível de comandos equivalentes entre CLIs. */
 export const COMMAND_MAP: Record<string, CommandTemplate> = {
   "list-buckets": {
     aws: "aws s3 ls",

@@ -52,7 +52,6 @@ export async function clearCache(path: string): Promise<void> {
   await writeCacheFile(path, {});
 }
 
-/** Executa `compute` só se não houver entrada válida em cache; grava o resultado com TTL. */
 export async function withCache<T>(
   key: string,
   options: CacheOptions,
