@@ -5,12 +5,6 @@ import { readBody } from "../../core/src/http.js";
 import { createMockHandler } from "./server.js";
 import type { OpenApi } from "../../openapi-docgen/src/spec.js";
 
-/**
- * Formato de gravação (NDJSON — uma interação por linha) usado pelo recorder do
- * openapi-mock. Cada linha é um objeto `RecordedInteraction`. Este formato é
- * consumido por `packages/contract-tester/src/mockIntegration.ts` para gerar
- * contratos "consumer-driven" a partir de interações reais capturadas contra o mock.
- */
 export interface RecordedInteraction {
   timestamp: string;
   method: string;
@@ -23,11 +17,28 @@ export interface RecordedInteraction {
   operationId?: string;
 }
 
+const SENSITIVE_HEADERS = new Set([
+  "authorization", "proxy-authorization", "cookie", "set-cookie",
+  "x-api-key", "api-key", "x-auth-token", "x-amz-security-token", "x-csrf-token"
+]);
+
+export const REDACTED = "[REDACTED]";
+
+export function redactHeaders(headers: Record<string, string>): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(headers)) {
+    result[key] = SENSITIVE_HEADERS.has(key.toLowerCase()) ? REDACTED : value;
+  }
+  return result;
+}
+
 function headersToRecord(headers: Record<string, string | string[] | undefined>): Record<string, string> {
   const result: Record<string, string> = {};
   for (const [key, value] of Object.entries(headers)) {
     if (value === undefined) continue;
-    result[key] = Array.isArray(value) ? value.join(", ") : value;
+    result[key] = SENSITIVE_HEADERS.has(key.toLowerCase())
+      ? REDACTED
+      : Array.isArray(value) ? value.join(", ") : value;
   }
   return result;
 }
@@ -41,11 +52,6 @@ function parseJsonBody(buffer: Buffer): unknown {
   }
 }
 
-/**
- * Cria um servidor mock que grava cada interação (requisição + resposta) em
- * formato NDJSON no arquivo `outputPath`, além de responder normalmente com
- * base na especificação OpenAPI (mesmo comportamento de `createMockServer`).
- */
 export function createRecordingMockServer(spec: OpenApi, outputPath: string): Server {
   const handler = createMockHandler(spec);
   return createServer((request, response) => {
@@ -77,17 +83,8 @@ export function createRecordingMockServer(spec: OpenApi, outputPath: string): Se
   });
 }
 
-/**
- * Modo "record" como proxy reverso: encaminha cada requisição recebida para um
- * backend real (`target`), devolve a resposta real ao cliente e grava o par
- * requisição/resposta em disco (um arquivo JSON por interação em `outDir`).
- * Essas gravações podem depois ser convertidas em cenários de mock com
- * `scenariosFromRecordings` / `generateScenarioFile`.
- */
 export interface ProxyRecorderOptions {
-  /** URL base do backend real a ser espelhado, ex: http://localhost:3000. */
   target: string;
-  /** Diretório onde as gravações (JSON) serão salvas. */
   outDir: string;
 }
 
@@ -116,7 +113,12 @@ function sanitizeFileName(method: string, path: string): string {
 export function createProxyRecorderServer(options: ProxyRecorderOptions): Server {
   const targetUrl = options.target.replace(/\/$/, "");
   return createServer((request, response) => {
-    void handleProxyRecordedRequest(request, response, targetUrl, options.outDir);
+    void handleProxyRecordedRequest(request, response, targetUrl, options.outDir).catch((error: unknown) => {
+      console.error("[openapi-mock] falha ao encaminhar requisição:", error);
+      if (response.headersSent) return response.destroy();
+      response.writeHead(502, { "content-type": "application/json; charset=utf-8" });
+      response.end(JSON.stringify({ error: "Falha ao contatar o backend alvo" }));
+    });
   });
 }
 
@@ -145,21 +147,34 @@ async function handleProxyRecordedRequest(
   const recording: ProxyRecording = {
     method,
     path,
-    requestHeaders,
+    requestHeaders: redactHeaders(requestHeaders),
     requestBody: bodyBuffer.length ? bodyBuffer.toString("utf8") : undefined,
     status: upstream.status,
-    responseHeaders,
+    responseHeaders: redactHeaders(responseHeaders),
     responseBody: responseBodyBuffer.toString("utf8"),
     recordedAt: new Date().toISOString()
   };
   await mkdir(outDir, { recursive: true });
   await writeFile(join(outDir, sanitizeFileName(method, path)), JSON.stringify(recording, null, 2), "utf8");
 
-  response.writeHead(upstream.status, responseHeaders);
+  response.writeHead(upstream.status, downstreamHeaders(responseHeaders, responseBodyBuffer.length));
   response.end(responseBodyBuffer);
 }
 
-/** Lê todas as gravações (modo proxy) de um diretório. */
+const HOP_BY_HOP = new Set([
+  "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
+  "te", "trailer", "transfer-encoding", "upgrade", "content-encoding", "content-length"
+]);
+
+function downstreamHeaders(headers: Record<string, string>, contentLength: number): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(headers)) {
+    if (!HOP_BY_HOP.has(key.toLowerCase())) result[key] = value;
+  }
+  result["content-length"] = String(contentLength);
+  return result;
+}
+
 export async function loadProxyRecordings(dir: string): Promise<ProxyRecording[]> {
   const entries = await readdir(dir).catch(() => [] as string[]);
   const files = entries.filter((entry) => entry.endsWith(".json"));
@@ -181,7 +196,6 @@ function parseJsonSafe(text: string): unknown {
   }
 }
 
-/** Converte gravações (modo proxy) em cenários de mock simples (método, caminho, status, corpo). */
 export function scenariosFromRecordings(recordings: ProxyRecording[]): MockScenario[] {
   return recordings.map((recording) => ({
     method: recording.method.toUpperCase(),
@@ -191,7 +205,6 @@ export function scenariosFromRecordings(recordings: ProxyRecording[]): MockScena
   }));
 }
 
-/** Gera um arquivo de cenários a partir de um diretório de gravações (modo proxy). */
 export async function generateScenarioFile(recordingsDir: string, outFile: string): Promise<MockScenario[]> {
   const recordings = await loadProxyRecordings(recordingsDir);
   const scenarios = scenariosFromRecordings(recordings);
@@ -199,7 +212,6 @@ export async function generateScenarioFile(recordingsDir: string, outFile: strin
   return scenarios;
 }
 
-/** Carrega um arquivo de cenários previamente gerado (via `generateScenarioFile`). */
 export async function loadScenarioFile(path: string): Promise<MockScenario[]> {
   return JSON.parse(await readFile(path, "utf8")) as MockScenario[];
 }

@@ -2,24 +2,16 @@ import type { Server } from "node:http";
 import { readFile } from "node:fs/promises";
 import { WebSocketServer, WebSocket, type RawData } from "ws";
 
-/** Uma regra de resposta roteirizada (scripted) para uma mensagem recebida. */
 export interface WsScriptedResponse {
-  /** Texto exato a casar com a mensagem recebida. Ignorado se `match` for informado. */
   when?: string;
-  /** Expressão regular (como string) a casar com a mensagem recebida. */
   match?: string;
-  /** Mensagem(ns) a enviar de volta, na ordem, quando a regra casar. */
   reply: unknown | unknown[];
-  /** Atraso em milissegundos antes de enviar a resposta. */
   delayMs?: number;
 }
 
 export interface WsEndpointConfig {
-  /** Caminho do endpoint WebSocket, ex: "/ws/chat". */
   path: string;
-  /** Mensagens enviadas automaticamente assim que o cliente conecta. */
   onOpen?: unknown[];
-  /** Regras roteirizadas de requisição/resposta. */
   scripted?: WsScriptedResponse[];
 }
 
@@ -52,10 +44,6 @@ async function replyTo(socket: WebSocket, rule: WsScriptedResponse): Promise<voi
   for (const reply of replies) if (socket.readyState === WebSocket.OPEN) send(socket, reply);
 }
 
-/**
- * Anexa endpoints WebSocket mockados a um servidor HTTP já existente (útil para
- * compartilhar a mesma porta do mock REST). Cada endpoint casa por `path` exato.
- */
 export function attachWsMock(httpServer: Server, config: WsMockConfig): WebSocketServer {
   const wss = new WebSocketServer({ noServer: true });
   const byPath = new Map(config.map((endpoint) => [endpoint.path, endpoint]));
@@ -85,7 +73,6 @@ function bindEndpoint(socket: WebSocket, endpoint: WsEndpointConfig): void {
   });
 }
 
-/** Carrega a configuração de endpoints WebSocket a partir de um arquivo JSON. */
 export async function loadWsMockConfig(path: string): Promise<WsMockConfig> {
   const text = await readFile(path, "utf8");
   return JSON.parse(text) as WsMockConfig;
