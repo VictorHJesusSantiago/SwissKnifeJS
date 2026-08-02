@@ -124,7 +124,18 @@ switch (command) {
     await runMonitor(config);
     if (!args.once) {
       const interval = Math.max(10, config.intervalSeconds ?? 60) * 1000;
-      setInterval(() => void runMonitor(config).catch(console.error), interval);
+      let running = false;
+      const timer = setInterval(() => {
+        if (running) return;
+        running = true;
+        void runMonitor(config).catch(console.error).finally(() => { running = false; });
+      }, interval);
+      const stop = (signal: string): void => {
+        console.error(`uptime-ssl: ${signal} recebido, encerrando monitoramento.`);
+        clearInterval(timer);
+      };
+      process.once("SIGTERM", () => stop("SIGTERM"));
+      process.once("SIGINT", () => stop("SIGINT"));
     }
   }
 }

@@ -1,4 +1,5 @@
-import { connect } from "node:tls";
+import { connect, type PeerCertificate, type TLSSocket } from "node:tls";
+import { request as httpsRequest } from "node:https";
 
 export interface Target {
   name: string;
@@ -20,24 +21,68 @@ export interface CheckResult {
   error?: string;
 }
 
+const ACCEPTED_STATUS = [200, 201, 202, 204, 301, 302];
+
 export async function checkTarget(target: Target): Promise<CheckResult> {
+  return target.url.startsWith("https:") ? checkHttps(target) : checkPlain(target);
+}
+
+function certificateInfo(cert: PeerCertificate | undefined): CheckResult["certificate"] {
+  if (!cert || !cert.valid_to) return undefined;
+  const rawIssuer = cert.issuer?.O;
+  return {
+    validTo: new Date(cert.valid_to).toISOString(),
+    daysRemaining: Math.floor((new Date(cert.valid_to).getTime() - Date.now()) / 86_400_000),
+    issuer: Array.isArray(rawIssuer) ? rawIssuer.join(", ") : rawIssuer
+  };
+}
+
+function checkHttps(target: Target): Promise<CheckResult> {
+  return new Promise((resolve) => {
+    const started = performance.now();
+    const url = new URL(target.url);
+    const accepted = target.expectedStatus ?? ACCEPTED_STATUS;
+    const base = (extra: Partial<CheckResult> = {}): CheckResult => ({
+      name: target.name, url: target.url, ok: false,
+      latencyMs: Math.round(performance.now() - started),
+      checkedAt: new Date().toISOString(), ...extra
+    });
+    const request = httpsRequest({
+      host: url.hostname,
+      port: Number(url.port || 443),
+      path: `${url.pathname}${url.search}`,
+      method: "GET",
+      servername: url.hostname,
+      headers: target.headers
+    }, (response) => {
+      const certificate = certificateInfo((response.socket as TLSSocket).getPeerCertificate());
+      response.resume();
+      response.on("end", () => {
+        const sslOk = !certificate || certificate.daysRemaining >= (target.sslWarningDays ?? 14);
+        resolve(base({
+          ok: accepted.includes(response.statusCode ?? 0) && sslOk,
+          status: response.statusCode, certificate
+        }));
+      });
+    });
+    request.setTimeout(target.timeoutMs ?? 10_000, () => request.destroy(new Error("Timeout ao checar alvo")));
+    request.once("error", (error) => resolve(base({ error: error.message })));
+    request.end();
+  });
+}
+
+async function checkPlain(target: Target): Promise<CheckResult> {
   const started = performance.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), target.timeoutMs ?? 10_000);
   try {
-    const response = await fetch(target.url, {
-      headers: target.headers,
-      redirect: "follow",
-      signal: controller.signal
-    });
-    const accepted = target.expectedStatus ?? [200, 201, 202, 204, 301, 302];
-    const certificate = target.url.startsWith("https:") ? await inspectCertificate(new URL(target.url)) : undefined;
-    const sslOk = !certificate || certificate.daysRemaining >= (target.sslWarningDays ?? 14);
+    const response = await fetch(target.url, { headers: target.headers, redirect: "follow", signal: controller.signal });
+    const accepted = target.expectedStatus ?? ACCEPTED_STATUS;
     return {
       name: target.name, url: target.url,
-      ok: accepted.includes(response.status) && sslOk,
+      ok: accepted.includes(response.status),
       status: response.status, latencyMs: Math.round(performance.now() - started),
-      checkedAt: new Date().toISOString(), certificate
+      checkedAt: new Date().toISOString()
     };
   } catch (error) {
     return {
