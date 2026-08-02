@@ -10,7 +10,6 @@ export interface CoverageReport {
   uncoveredOperations: string[];
 }
 
-/** Lista todas as operações "MÉTODO /caminho" declaradas na especificação OpenAPI. */
 export function listSpecOperations(spec: OpenApi): string[] {
   const operations: string[] = [];
   for (const [path, item] of Object.entries(spec.paths)) {
@@ -21,23 +20,15 @@ export function listSpecOperations(spec: OpenApi): string[] {
   return operations;
 }
 
-/** Extrai as operações "MÉTODO /caminho" cobertas por um contrato consumer-driven. */
 export function operationsFromContract(contract: Contract): string[] {
   return contract.interactions.map((interaction) => operationKey(interaction.request));
 }
 
-/** Extrai as operações cobertas (testadas) a partir de um relatório de execução — inclui as que passaram e as que falharam, já que "cobertura" mede o que foi exercitado, não o que passou. */
 export function operationsFromContractReport(report: ContractReport): string[] {
   const failed = report.failures.map((failure) => failure.operation.split(" (")[0]!);
   return [...report.passedOperations, ...failed];
 }
 
-/**
- * Calcula a cobertura de endpoints/métodos testados vs. o total declarado na spec.
- * `testedOperations` deve conter chaves no formato "MÉTODO /caminho" (o caminho
- * usado na spec, com chaves de parâmetro como `{id}` quando aplicável — chaves com
- * valores concretos como `/users/1` são casadas contra o template `/users/{id}`).
- */
 export function computeCoverage(spec: OpenApi, testedOperations: Iterable<string>): CoverageReport {
   const allOperations = listSpecOperations(spec);
   const tested = new Set([...testedOperations].map(normalizeOperation));

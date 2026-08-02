@@ -2,16 +2,6 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { Contract, ContractFailure, ContractReport, ContractRequest, ContractResponse, Interaction } from "./types.js";
 
-/**
- * Módulo de contratos "consumer-driven" (formato Pact simplificado, local, em JSON).
- *
- * Fluxo:
- * 1. Gravar interações reais (requisição + resposta) contra um mock com `recordInteraction`.
- * 2. Agrupá-las com `createContract`.
- * 3. Persistir com `writeContract` / carregar com `loadContract`.
- * 4. Reproduzir as interações contra um provider real com `verifyContract`.
- */
-
 export function recordInteraction(
   description: string,
   request: ContractRequest,
@@ -39,7 +29,6 @@ export async function loadContract(path: string): Promise<Contract> {
   return contract;
 }
 
-/** Chave canônica "MÉTODO /caminho" usada para reportar/cobrir uma interação. */
 export function operationKey(request: ContractRequest): string {
   return `${request.method.toUpperCase()} ${normalizePath(request.path)}`;
 }
@@ -49,11 +38,6 @@ function normalizePath(path: string): string {
   return pathname || "/";
 }
 
-/**
- * Compara recursivamente o "formato" de dois valores (chaves e tipos), ignorando
- * valores concretos — isso permite que o provider retorne dados diferentes dos
- * gravados, desde que a estrutura do contrato seja respeitada.
- */
 export function shapeMatches(expected: unknown, actual: unknown, path = "$"): string[] {
   if (expected === undefined) return [];
   if (expected === null) return actual === null ? [] : [`${path} deveria ser null`];
@@ -85,7 +69,6 @@ function buildRequestUrl(baseUrl: string, request: ContractRequest): URL {
   return new URL(path, baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
 }
 
-/** Reproduz cada interação do contrato contra um provider real e valida status + formato do corpo. */
 export async function verifyContract(contract: Contract, baseUrl: string): Promise<ContractReport> {
   const failures: ContractFailure[] = [];
   const passedOperations: string[] = [];

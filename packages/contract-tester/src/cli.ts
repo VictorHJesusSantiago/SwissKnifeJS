@@ -65,7 +65,6 @@ switch (command) {
     break;
   }
   default: {
-    // Compatibilidade retroativa: `contract-test <spec> --base-url <url>` equivale a `verify-spec`.
     if (command && (command.endsWith(".yaml") || command.endsWith(".yml") || command.endsWith(".json"))) {
       const report = await testContract(await loadSpec(command), stringArg(args, "base-url"));
       console.log(JSON.stringify(report, null, 2));
