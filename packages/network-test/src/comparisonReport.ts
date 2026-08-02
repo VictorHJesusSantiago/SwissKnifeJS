@@ -41,13 +41,10 @@ export interface ComparisonReport {
   hasRegression: boolean;
 }
 
-/** Métricas em que um valor MAIOR é melhor (ex.: throughput). As demais assumem que menor é melhor (latência, jitter, perda). */
 const HIGHER_IS_BETTER = new Set(["downloadMbps", "uploadMbps"]);
 
-/** Limiar de variação (%) acima do qual uma métrica é considerada regressão de performance. */
 const REGRESSION_THRESHOLD_PERCENT = 10;
 
-/** Compara duas execuções (ou uma execução contra um baseline agregado) e destaca regressões por métrica. */
 export function compareResults(
   baseline: Record<string, number>,
   current: Record<string, number>,
@@ -72,7 +69,6 @@ export function compareResults(
   };
 }
 
-/** Calcula a média histórica das métricas numéricas de uma lista de execuções. */
 export function averageHistory(history: HistoryEntry[]): Record<string, number> {
   if (history.length === 0) return {};
   const numericKeys = ["latencyMs", "jitterMs", "lossPercent", "downloadMbps", "uploadMbps"] as const;
@@ -85,7 +81,6 @@ export function averageHistory(history: HistoryEntry[]): Record<string, number> 
   return result;
 }
 
-/** Compara a última execução do histórico contra a média das anteriores. */
 export function compareLastAgainstAverage(history: HistoryEntry[], thresholdPercent?: number): ComparisonReport | undefined {
   if (history.length < 2) return undefined;
   const last = history[history.length - 1]!;
