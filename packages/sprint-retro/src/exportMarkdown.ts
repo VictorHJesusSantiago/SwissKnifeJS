@@ -16,7 +16,6 @@ function trendArrow(trend: "up" | "down" | "flat"): string {
   return trend === "up" ? "▲" : trend === "down" ? "▼" : "▬";
 }
 
-/** Gera a retrospectiva completa em Markdown, incluindo template, comparação e action items. */
 export function exportMarkdown(doc: RetroDocument): string {
   const parts = [retrospective(doc.data).trimEnd()];
 

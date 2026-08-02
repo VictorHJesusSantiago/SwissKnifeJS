@@ -26,10 +26,6 @@ export interface CategorizedNote {
   text: string;
 }
 
-/**
- * Organiza notas fornecidas (mapa categoria -> lista de textos) segundo as categorias do template.
- * A busca de categoria é case-insensitive.
- */
 export function categorizeNotes(template: RetroTemplate, notesByCategory: Record<string, string[]>): CategorizedNote[] {
   const lowerCaseMap = new Map<string, string[]>();
   for (const [key, values] of Object.entries(notesByCategory)) lowerCaseMap.set(key.toLowerCase(), values);

@@ -1,8 +1,3 @@
-/**
- * Gerador de PDF minimalista, 100% offline e sem dependências externas.
- * Produz um PDF texto simples (fonte Helvetica, uma coluna, múltiplas páginas)
- * suficiente para exportar a retrospectiva sem depender de nenhum serviço/rede.
- */
 
 const PAGE_WIDTH = 612;
 const PAGE_HEIGHT = 792;
@@ -14,7 +9,6 @@ const LINE_HEIGHT = 15;
 const MAX_CHARS_PER_LINE = 95;
 
 function escapePdfText(text: string): string {
-  // eslint-disable-next-line no-control-regex
   const ascii = text.replace(/[^\x20-\x7E]/g, (char) => (char === "•" ? "-" : "?"));
   return ascii.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
@@ -37,7 +31,6 @@ function wrapLine(line: string, maxChars: number): string[] {
   return wrapped;
 }
 
-/** Converte texto Markdown em linhas simples de texto plano, adequadas para o PDF. */
 export function markdownToPlainLines(markdown: string): string[] {
   return markdown
     .split("\n")
@@ -50,7 +43,6 @@ export function markdownToPlainLines(markdown: string): string[] {
     );
 }
 
-/** Gera um Buffer contendo um documento PDF válido a partir de linhas de texto. */
 export function textToPdf(lines: string[]): Buffer {
   const wrapped = lines.flatMap((line) => (line.length ? wrapLine(line, MAX_CHARS_PER_LINE) : [""]));
   const linesPerPage = Math.max(1, Math.floor((MARGIN_TOP - MARGIN_BOTTOM) / LINE_HEIGHT));

@@ -35,7 +35,6 @@ export async function loadHistory(path: string): Promise<SprintHistory> {
   return readJsonFile<SprintHistory>(path, { sprints: [] });
 }
 
-/** Grava/atualiza as métricas da sprint atual no histórico local (armazenamento em disco). */
 export async function recordSprint(path: string, metrics: SprintMetrics): Promise<SprintHistory> {
   const history = await loadHistory(path);
   const sprints = [...history.sprints.filter((sprint) => sprint.name !== metrics.name), metrics];
@@ -56,7 +55,6 @@ export interface ComparisonResult {
   deltas: MetricDelta[];
 }
 
-/** Compara a sprint atual com a sprint imediatamente anterior registrada no histórico. */
 export function compareSprints(current: SprintMetrics, history: SprintHistory): ComparisonResult {
   const previous = history.sprints.filter((sprint) => sprint.name !== current.name).at(-1);
   if (!previous) return { deltas: [] };
