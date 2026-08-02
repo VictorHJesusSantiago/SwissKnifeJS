@@ -17,7 +17,6 @@ export interface DiffLine {
   text: string;
 }
 
-/** Keeps a local history of previous snippet revisions, one JSON file per store. */
 export class VersionHistoryStore {
   constructor(private readonly file: string) {}
 
@@ -49,7 +48,6 @@ export class VersionHistoryStore {
     return (await this.list()).find((version) => version.id === versionId);
   }
 
-  /** Simple line-based diff (LCS), no external diff library. */
   static diffLines(before: string, after: string): DiffLine[] {
     const a = before.split("\n");
     const b = after.split("\n");

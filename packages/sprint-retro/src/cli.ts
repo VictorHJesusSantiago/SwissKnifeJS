@@ -11,19 +11,28 @@ import { compareSprints, computeMetrics, loadHistory, recordSprint } from "./spr
 
 const args = parseArgs(process.argv.slice(2));
 const provider = (args._ as string[])[0];
+
+function resolveToken(envVar: "JIRA_TOKEN" | "AZURE_DEVOPS_TOKEN"): string {
+  if (typeof args.token === "string") {
+    console.error(`Aviso: --token é visível em 'ps'. Prefira a variável de ambiente ${envVar}.`);
+    return args.token;
+  }
+  const fromEnv = process.env[envVar];
+  if (!fromEnv) throw new Error(`Token ausente: defina a variável de ambiente ${envVar} (ou, com ressalvas, use --token).`);
+  return fromEnv;
+}
+
 let data;
-if (provider === "jira") data = await fromJira(stringArg(args, "url"), stringArg(args, "board"), stringArg(args, "token", process.env.JIRA_TOKEN));
-else if (provider === "azure") data = await fromAzure(stringArg(args, "org"), stringArg(args, "project"), stringArg(args, "team"), stringArg(args, "token", process.env.AZURE_DEVOPS_TOKEN));
-else throw new Error("Uso: sprint-retro jira --url URL --board ID | azure --org ORG --project PROJ --team TEAM [--notes arquivo.json] [--history historico.json] [--template start-stop-continue|4ls|mad-sad-glad] [--template-notes arquivo.json] [--out RETRO.md] [--pdf | --pdf-out RETRO.pdf]");
+if (provider === "jira") data = await fromJira(stringArg(args, "url"), stringArg(args, "board"), resolveToken("JIRA_TOKEN"));
+else if (provider === "azure") data = await fromAzure(stringArg(args, "org"), stringArg(args, "project"), stringArg(args, "team"), resolveToken("AZURE_DEVOPS_TOKEN"));
+else throw new Error("Uso: sprint-retro jira --url URL --board ID | azure --org ORG --project PROJ --team TEAM [--notes arquivo.json] [--history historico.json] [--template start-stop-continue|4ls|mad-sad-glad] [--template-notes arquivo.json] [--out RETRO.md] [--pdf | --pdf-out RETRO.pdf]\n\nTokens: prefira as variáveis de ambiente JIRA_TOKEN / AZURE_DEVOPS_TOKEN.");
 
 const output = stringArg(args, "out", "RETRO.md");
 
-// 1. Action items automáticos a partir de notas/comentários da retro (arquivo JSON com array de strings).
 const notesPath = args["notes"] ? stringArg(args, "notes") : undefined;
 const notes = notesPath ? await readJsonFile<string[]>(notesPath, []) : [];
 const actionItems = extractActionItems(notes);
 
-// 2. Comparação com sprints anteriores usando métricas armazenadas localmente.
 const historyPath = args["history"] ? stringArg(args, "history") : undefined;
 let comparison;
 if (historyPath) {
@@ -33,7 +42,6 @@ if (historyPath) {
   await recordSprint(historyPath, metrics);
 }
 
-// 4. Template customizável de retro (Start/Stop/Continue, 4Ls, Mad/Sad/Glad).
 const templateId = args["template"] ? stringArg(args, "template") : undefined;
 let template;
 let categorized;
@@ -51,7 +59,6 @@ const markdown = (actionItems.length || comparison || template)
 await writeFile(output, markdown, "utf8");
 console.log(`Retrospectiva gerada em ${output}`);
 
-// 3. Exportação em PDF local, sem dependência de serviço externo.
 const pdfRequested = args["pdf"] || args["pdf-out"];
 if (pdfRequested) {
   const pdfOut = args["pdf-out"] ? stringArg(args, "pdf-out") : output.replace(/\.md$/i, ".pdf");

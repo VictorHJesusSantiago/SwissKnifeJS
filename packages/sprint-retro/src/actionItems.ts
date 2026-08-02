@@ -4,23 +4,16 @@ export interface ActionItem {
   source: string;
 }
 
-const MENTION_ASSIGN_PATTERN = /@([\w.\-]+)\s+(?:vai|will|deve|precisa|to)\s+(.+)$/i;
-const TODO_PATTERN = /^(?:todo|to-do|action)\s*[:\-]\s*(.+)$/i;
+const MENTION_ASSIGN_PATTERN = /@([\w.-]+)\s+(?:vai|will|deve|precisa|to)\s+(.+)$/i;
+const TODO_PATTERN = /^(?:todo|to-do|action)\s*[:-]\s*(.+)$/i;
 const VERB_PATTERN =
   /^(criar|revisar|implementar|investigar|corrigir|ajustar|adicionar|remover|atualizar|documentar|testar|automatizar|configurar|create|review|implement|investigate|fix|add|remove|update|document|test|automate|configure|follow up|acompanhar)\b/i;
 
 function extractMentionAssignee(text: string): string | undefined {
-  const match = text.match(/@([\w.\-]+)/);
+  const match = text.match(/@([\w.-]+)/);
   return match?.[1];
 }
 
-/**
- * Heurística simples para extrair action items de comentários/notas de retro.
- * Reconhece:
- *  - "@nome vai/will/deve/precisa <ação>"
- *  - Linhas começando com "TODO:", "To-do:" ou "action:"
- *  - Linhas começando com um verbo de ação no imperativo (PT/EN)
- */
 export function extractActionItems(notes: string[]): ActionItem[] {
   const items: ActionItem[] = [];
   for (const raw of notes) {
