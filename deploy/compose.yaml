@@ -1,21 +1,63 @@
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  deploy:
+    resources:
+      limits: { cpus: "1.0", memory: 512M }
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
 services:
   logs:
+    <<: *hardening
     build:
       context: ..
       dockerfile: deploy/Dockerfile
     environment:
       PORT: "4080"
+      HOST: "0.0.0.0"
       DATA_FILE: /data/logs.ndjson
-    ports: ["4080:4080"]
+      LOGS_ADMIN_TOKEN: ${LOGS_ADMIN_TOKEN:?defina LOGS_ADMIN_TOKEN}
+      ALERTS_FILE: /data/alert-rules.json
+      SAVED_QUERIES_FILE: /data/saved-queries.json
+      ALERTS_FILE_BASE_DIR: /data/alerts
+      ALERTS_WEBHOOK_ALLOWLIST: ${ALERTS_WEBHOOK_ALLOWLIST:-}
+    ports: ["127.0.0.1:4080:4080"]
     volumes: ["logs:/data"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
   faq:
+    <<: *hardening
     build:
       context: ..
       dockerfile: deploy/Dockerfile
     command: ["node", "dist/packages/faq-bot/src/server.js"]
     environment:
       PORT: "4070"
-      FAQ_FILE: /app/examples/faqs.json
-    ports: ["4070:4070"]
+      HOST: "0.0.0.0"
+      FAQ_FILE: /data/faqs.json
+      UNANSWERED_FILE: /data/unanswered.json
+      METRICS_FILE: /data/metrics.json
+      FAQ_ADMIN_TOKEN: ${FAQ_ADMIN_TOKEN:?defina FAQ_ADMIN_TOKEN}
+      FAQ_CALLBACK_ALLOWLIST: ${FAQ_CALLBACK_ALLOWLIST:-hooks.slack.com}
+    ports: ["127.0.0.1:4070:4070"]
+    volumes: ["faq:/data"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4070/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
 volumes:
   logs:
+  faq:
