@@ -25,8 +25,16 @@ app.whenReady().then(async () => {
   await refreshIndex();
   mainWindow = new BrowserWindow({
     width: 1050, height: 720, minWidth: 760, minHeight: 500,
-    webPreferences: { preload: join(here, "preload.js"), contextIsolation: true, nodeIntegration: false }
+    webPreferences: {
+      preload: join(here, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true
+    }
   });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  mainWindow.webContents.on("will-navigate", (event) => event.preventDefault());
   void mainWindow.loadFile(join(here, "../renderer/index.html"));
 });
 
@@ -49,12 +57,10 @@ ipcMain.handle("snippets:remove", async (_event, id: string) => {
 
 ipcMain.handle("snippets:copy", (_event, code: string) => clipboard.writeText(code));
 
-// --- Search / tags / categories ---
 ipcMain.handle("snippets:search", (_event, options: SearchOptions) => searchIndex.search(options));
 ipcMain.handle("snippets:tags", () => searchIndex.allTags());
 ipcMain.handle("snippets:categories", () => searchIndex.allCategories());
 
-// --- Sync ---
 ipcMain.handle("sync:getPath", () => sync.getPath());
 ipcMain.handle("sync:choosePath", async () => {
   const result = await dialog.showOpenDialog(mainWindow, { properties: ["openFile", "createDirectory"], filters: [{ name: "Sync JSON", extensions: ["json"] }] });
@@ -71,7 +77,6 @@ ipcMain.handle("sync:now", async () => {
   return merged;
 });
 
-// --- Import / Export ---
 ipcMain.handle("io:export", async (_event, format: ExportFormat) => {
   const result = await dialog.showSaveDialog(mainWindow, {
     defaultPath: format === "yaml" ? "snippets.yaml" : "snippets.json",
@@ -93,7 +98,6 @@ ipcMain.handle("io:import", async () => {
   return imported.length;
 });
 
-// --- Version history ---
 ipcMain.handle("history:list", (_event, snippetId: string) => history.forSnippet(snippetId));
 ipcMain.handle("history:diff", async (_event, versionId: string, snippetId: string) => {
   const version = await history.get(versionId);

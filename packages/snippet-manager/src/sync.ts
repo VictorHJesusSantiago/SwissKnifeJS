@@ -5,11 +5,6 @@ interface SyncFile {
   snippets: Snippet[];
 }
 
-/**
- * Synchronizes the local snippet list with a shared file (local folder or network share
- * path chosen by the user). Merge strategy: newest `updatedAt` wins per snippet id,
- * union of ids from both sides, no cloud dependency.
- */
 export class SyncManager {
   constructor(private syncFilePath: string | undefined) {}
 
@@ -27,10 +22,29 @@ export class SyncManager {
     return data.snippets ?? [];
   }
 
+  private static sanitize(value: unknown): Snippet | undefined {
+    if (!value || typeof value !== "object") return undefined;
+    const raw = value as Record<string, unknown>;
+    if (typeof raw.id !== "string" || !raw.id) return undefined;
+    const updatedAt = typeof raw.updatedAt === "string" ? raw.updatedAt : "";
+    if (Number.isNaN(new Date(updatedAt).getTime())) return undefined;
+    return {
+      id: raw.id,
+      title: String(raw.title ?? ""),
+      language: String(raw.language ?? "text"),
+      code: String(raw.code ?? ""),
+      tags: Array.isArray(raw.tags) ? raw.tags.map(String) : [],
+      category: raw.category === undefined ? undefined : String(raw.category),
+      updatedAt
+    };
+  }
+
   static merge(local: Snippet[], remote: Snippet[]): Snippet[] {
     const byId = new Map<string, Snippet>();
     for (const snippet of local) byId.set(snippet.id, snippet);
-    for (const snippet of remote) {
+    for (const candidate of remote) {
+      const snippet = SyncManager.sanitize(candidate);
+      if (!snippet) continue;
       const existing = byId.get(snippet.id);
       if (!existing || new Date(snippet.updatedAt).getTime() > new Date(existing.updatedAt).getTime()) {
         byId.set(snippet.id, snippet);
@@ -39,7 +53,6 @@ export class SyncManager {
     return [...byId.values()].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
   }
 
-  /** Merges local snippets with whatever is currently in the shared file and writes the union back. */
   async syncNow(local: Snippet[]): Promise<Snippet[]> {
     if (!this.syncFilePath) return local;
     const remote = await this.readSyncFile();

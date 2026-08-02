@@ -6,7 +6,6 @@ export interface SearchOptions {
   category?: string;
 }
 
-/** Simple in-memory full-text index over title/code/tags/category. No external search lib. */
 export class SearchIndex {
   private snippets: Snippet[] = [];
 
