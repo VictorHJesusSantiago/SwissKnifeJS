@@ -34,6 +34,4 @@ console.log(JSON.stringify({
   trendReportFile: trendFile || undefined
 }, null, 2));
 
-// Falhas em testes ativos (não quarentenados) continuam falhando o processo;
-// testes em quarentena são reportados separadamente e não bloqueiam a execução principal.
 if (active.some((test) => test.outcome === "failed")) process.exitCode = 1;
