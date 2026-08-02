@@ -2,32 +2,6 @@ import { readFile } from "node:fs/promises";
 import { createContract, recordInteraction } from "./contractGenerator.js";
 import type { Contract, Interaction } from "./types.js";
 
-/**
- * Integração com `packages/openapi-mock`.
- *
- * O recorder do openapi-mock (`packages/openapi-mock/src/recorder.ts`,
- * `createRecordingMockServer`) grava cada interação atendida pelo mock em um
- * arquivo NDJSON (uma interação JSON por linha), no formato `RecordedInteraction`:
- *
- * ```json
- * {
- *   "timestamp": "2026-07-09T12:00:00.000Z",
- *   "method": "GET",
- *   "path": "/users/1",
- *   "requestHeaders": { "accept": "application/json" },
- *   "requestBody": null,
- *   "responseStatus": 200,
- *   "responseHeaders": { "content-type": "application/json; charset=utf-8" },
- *   "responseBody": { "id": 1 },
- *   "operationId": "get-/users/{id}"
- * }
- * ```
- *
- * Este módulo lê esse arquivo e o converte em um `Contract` (contrato
- * consumer-driven) usando `contractGenerator`, pronto para ser verificado
- * contra um provider real com `verifyContract`.
- */
-
 export interface RecordedInteraction {
   timestamp: string;
   method: string;
@@ -53,16 +27,27 @@ export async function readRecordedInteractions(path: string): Promise<RecordedIn
     .map(parseRecordingLine);
 }
 
+const SENSITIVE_HEADERS = new Set([
+  "authorization", "proxy-authorization", "cookie", "set-cookie",
+  "x-api-key", "api-key", "x-auth-token", "x-amz-security-token", "x-csrf-token"
+]);
+
+export function stripSensitiveHeaders(headers: Record<string, string> | undefined): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(headers ?? {}).filter(([key]) => !SENSITIVE_HEADERS.has(key.toLowerCase()))
+  );
+}
+
 export function recordedToInteraction(record: RecordedInteraction): Interaction {
   const request = {
     method: record.method,
     path: record.path,
-    headers: record.requestHeaders,
+    headers: stripSensitiveHeaders(record.requestHeaders),
     body: record.requestBody === null ? undefined : record.requestBody
   };
   const response = {
     status: record.responseStatus,
-    headers: record.responseHeaders,
+    headers: stripSensitiveHeaders(record.responseHeaders),
     body: record.responseBody === null ? undefined : record.responseBody
   };
   return recordInteraction(
@@ -73,7 +58,6 @@ export function recordedToInteraction(record: RecordedInteraction): Interaction 
   );
 }
 
-/** Deduplica interações repetidas (mesmo método + caminho + status), mantendo a mais recente. */
 function dedupeInteractions(records: RecordedInteraction[]): RecordedInteraction[] {
   const byKey = new Map<string, RecordedInteraction>();
   for (const record of records) {
@@ -83,7 +67,6 @@ function dedupeInteractions(records: RecordedInteraction[]): RecordedInteraction
   return [...byKey.values()];
 }
 
-/** Lê o arquivo NDJSON gravado pelo recorder do openapi-mock e monta um `Contract`. */
 export async function generateContractFromRecording(
   recordingPath: string,
   consumer: string,

@@ -1,4 +1,3 @@
-/** Requisição HTTP capturada/gravada de uma interação consumer-driven. */
 export interface ContractRequest {
   method: string;
   path: string;
@@ -6,14 +5,12 @@ export interface ContractRequest {
   body?: unknown;
 }
 
-/** Resposta HTTP capturada/gravada de uma interação consumer-driven. */
 export interface ContractResponse {
   status: number;
   headers?: Record<string, string>;
   body?: unknown;
 }
 
-/** Uma interação individual dentro de um contrato (formato Pact simplificado). */
 export interface Interaction {
   description: string;
   operationId?: string;
@@ -21,7 +18,6 @@ export interface Interaction {
   response: ContractResponse;
 }
 
-/** Contrato consumer-driven no formato Pact simplificado. */
 export interface Contract {
   consumer: string;
   provider: string;
@@ -34,6 +30,5 @@ export interface ContractReport {
   passed: number;
   failed: number;
   failures: ContractFailure[];
-  /** Operações "MÉTODO /caminho" que passaram, usadas para calcular cobertura. */
   passedOperations: string[];
 }
