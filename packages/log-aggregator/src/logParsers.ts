@@ -10,7 +10,7 @@ export interface ParsedLog {
 }
 
 const RFC5424 = /^<(\d{1,3})>(\d)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(?:\[[^\]]*\]|-)\s?(.*)$/;
-const RFC3164 = /^<(\d{1,3})>(\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+([^:\[]+)(?:\[(\d+)\])?:\s*(.*)$/;
+const RFC3164 = /^<(\d{1,3})>(\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+([^:[]+)(?:\[(\d+)\])?:\s*(.*)$/;
 const APACHE_COMBINED =
   /^(\S+)\s+(\S+)\s+(\S+)\s+\[([^\]]+)\]\s+"([^"]*)"\s+(\d{3})\s+(\S+)\s+"([^"]*)"\s+"([^"]*)"$/;
 const APACHE_COMMON = /^(\S+)\s+(\S+)\s+(\S+)\s+\[([^\]]+)\]\s+"([^"]*)"\s+(\d{3})\s+(\S+)$/;
@@ -106,7 +106,6 @@ function tryApacheCommon(line: string): ParsedLog | undefined {
   };
 }
 
-/** Detecta o formato de uma linha de log e extrai campos estruturados. */
 export function parseLogLine(line: string): ParsedLog {
   const trimmed = line.trim();
   if (!trimmed) return { format: "unknown", message: "", fields: {} };
@@ -123,7 +122,6 @@ export function parseLogLine(line: string): ParsedLog {
   );
 }
 
-/** Detecta o formato dominante em um conjunto de linhas (amostra). */
 export function detectFormat(lines: string[]): ParsedFormat {
   const counts = new Map<ParsedFormat, number>();
   for (const line of lines) {
@@ -142,7 +140,6 @@ export function detectFormat(lines: string[]): ParsedFormat {
   return best;
 }
 
-/** Faz o parse de várias linhas, ignorando linhas vazias. */
 export function parseLogLines(text: string): ParsedLog[] {
   return text
     .split("\n")

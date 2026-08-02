@@ -22,12 +22,11 @@ interface PhraseTerm {
 }
 type Term = FieldTerm | RangeTerm | PhraseTerm;
 
-/**
- * Query DSL: `campo:valor AND outro:valor OR "frase exata"`.
- * Suporta wildcards (`*`) em valores de campo, faixas de tempo `timestamp:[inicio TO fim]`
- * e negação com `-` (ex: `-level:debug`).
- */
+const MAX_QUERY_LENGTH = 1_024;
+const MAX_WILDCARDS = 16;
+
 export function parseQuery(query: string): { evaluate: (entry: LogEntry, extra?: Record<string, unknown>) => boolean; raw: string } {
+  if (query.length > MAX_QUERY_LENGTH) throw new Error(`query excede ${MAX_QUERY_LENGTH} caracteres`);
   const tokens = tokenize(query);
   const orGroups = splitByOr(tokens);
   const compiledGroups = orGroups.map((group) => group.map(parseTerm).map(compileTerm));
@@ -38,7 +37,6 @@ export function parseQuery(query: string): { evaluate: (entry: LogEntry, extra?:
   return { evaluate, raw: query };
 }
 
-/** Aplica uma query DSL diretamente sobre um array de entradas de log. */
 export function runQuery(query: string, entries: LogEntry[]): LogEntry[] {
   const parsed = parseQuery(query);
   return entries.filter((entry) => parsed.evaluate(entry));
@@ -93,6 +91,8 @@ function parseTerm(rawToken: string): Term {
 }
 
 function wildcardToRegex(pattern: string): RegExp {
+  const wildcards = (pattern.match(/[*?]/g) ?? []).length;
+  if (wildcards > MAX_WILDCARDS) throw new Error(`valor com curingas demais (máx ${MAX_WILDCARDS})`);
   const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
   return new RegExp(`^${escaped}$`, "i");
 }

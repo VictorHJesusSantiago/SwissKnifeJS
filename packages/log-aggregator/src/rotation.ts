@@ -5,13 +5,9 @@ import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 
 export interface RotationOptions {
-  /** tamanho máximo em bytes antes de rotacionar */
   maxSizeBytes?: number;
-  /** idade máxima em milissegundos antes de rotacionar */
   maxAgeMs?: number;
-  /** diretório onde arquivos rotacionados/compactados são armazenados */
   archiveDir?: string;
-  /** quantos arquivos compactados manter (mais antigos são removidos) */
   maxArchives?: number;
 }
 
@@ -27,7 +23,6 @@ const DEFAULTS: Required<Pick<RotationOptions, "maxSizeBytes" | "maxAgeMs" | "ma
   maxArchives: 10
 };
 
-/** Verifica critérios de idade/tamanho, rotaciona e compacta com gzip o arquivo de log ativo. */
 export async function rotateIfNeeded(file: string, options: RotationOptions = {}): Promise<RotationResult> {
   const maxSizeBytes = options.maxSizeBytes ?? DEFAULTS.maxSizeBytes;
   const maxAgeMs = options.maxAgeMs ?? DEFAULTS.maxAgeMs;
