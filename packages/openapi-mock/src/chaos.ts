@@ -1,17 +1,13 @@
 import { readFile } from "node:fs/promises";
 
 export interface ChaosDelay {
-  /** Atraso fixo em milissegundos. */
   ms?: number;
-  /** Atraso aleatório entre min e max (milissegundos). */
   min?: number;
   max?: number;
 }
 
 export interface ChaosError {
-  /** Probabilidade de 0 a 1 de forçar um erro. */
   rate: number;
-  /** Status code(s) candidatos para o erro forçado. */
   status?: number | number[];
   body?: unknown;
 }
@@ -29,12 +25,10 @@ export interface ChaosOutcome {
   forcedBody?: unknown;
 }
 
-/** Constrói a chave usada para localizar a regra de chaos de uma rota. */
 export function chaosKey(method: string, template: string): string {
   return `${method.toUpperCase()} ${template}`;
 }
 
-/** Localiza a regra aplicável, com suporte a curinga "*" para todas as rotas. */
 export function findChaosRule(config: ChaosConfig | undefined, method: string, template: string): ChaosRule | undefined {
   if (!config) return undefined;
   return config[chaosKey(method, template)] ?? config[template] ?? config["*"];
@@ -50,7 +44,6 @@ function pickStatus(status: number | number[] | undefined, fallback: number): nu
   return status;
 }
 
-/** Avalia uma regra de chaos e decide se deve atrasar e/ou forçar um erro. */
 export function evaluateChaos(rule: ChaosRule | undefined): ChaosOutcome {
   if (!rule) return { delayMs: 0 };
   let delayMs = 0;

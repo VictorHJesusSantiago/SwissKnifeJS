@@ -8,11 +8,8 @@ import type { MockScenario } from "./recorder.js";
 export type MockHandler = (request: IncomingMessage, response: ServerResponse) => void;
 
 export interface MockServerOptions {
-  /** Regras de latência/erro simulados por rota (chaos testing leve). */
   chaos?: ChaosConfig;
-  /** Usa @faker-js/faker para gerar dados mais realistas em vez das amostras neutras padrão. */
   faker?: boolean;
-  /** Cenários pré-gravados (via recorder) que têm prioridade sobre a especificação. */
   scenarios?: MockScenario[];
 }
 

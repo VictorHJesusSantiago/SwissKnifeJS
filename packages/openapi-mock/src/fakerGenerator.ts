@@ -1,7 +1,6 @@
 import { faker } from "@faker-js/faker";
 import { resolveSchema, type OpenApi, type Schema } from "../../openapi-docgen/src/spec.js";
 
-/** Gera um valor realista para um schema, considerando format/type/nome da propriedade. */
 export function fakeFromSchema(raw: Schema | undefined, spec: OpenApi, propName?: string, depth = 0): unknown {
   const schema = resolveSchema(raw, spec);
   if (!schema || depth > 8) return null;
