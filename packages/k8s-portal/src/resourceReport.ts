@@ -1,4 +1,5 @@
-import { readJsonFile, writeJsonAtomic } from "../../core/src/io.js";
+import { readJsonFile, updateJsonFile } from "../../core/src/io.js";
+import { toCsvDocument } from "../../core/src/csv.js";
 import type { NamespaceRequest } from "./namespaces.js";
 
 export interface UsageRecord {
@@ -23,10 +24,14 @@ export class UsageStore {
   constructor(private readonly file: string) {}
   list(): Promise<UsageRecord[]> { return readJsonFile(this.file, []); }
   async record(entry: Omit<UsageRecord, "recordedAt">): Promise<UsageRecord> {
-    const all = await this.list();
-    const full: UsageRecord = { ...entry, recordedAt: new Date().toISOString() };
-    await writeJsonAtomic(this.file, [...all, full]);
-    return full;
+    if (!entry.namespace || typeof entry.namespace !== "string") throw new Error("namespace é obrigatório");
+    if (!Number.isFinite(entry.cpuUsed) || !Number.isFinite(entry.memoryUsedGi)) {
+      throw new Error("cpuUsed e memoryUsedGi devem ser números finitos");
+    }
+    return updateJsonFile<UsageRecord[], UsageRecord>(this.file, [], (all) => {
+      const full: UsageRecord = { ...entry, recordedAt: new Date().toISOString() };
+      return { state: [...all, full], result: full };
+    });
   }
 }
 
@@ -70,10 +75,14 @@ export function buildReport(namespaces: NamespaceRequest[], usage: UsageRecord[]
     });
 }
 
+const CSV_HEADER = [
+  "namespace", "status", "cpuQuota", "memoryQuotaGi", "cpuUsed", "memoryUsedGi",
+  "cpuUtilizationPct", "memoryUtilizationPct"
+];
+
 export function toCsv(report: NamespaceUsageReport[]): string {
-  const header = "namespace,status,cpuQuota,memoryQuotaGi,cpuUsed,memoryUsedGi,cpuUtilizationPct,memoryUtilizationPct";
   const rows = report.map((row) =>
-    [row.namespace, row.status, row.cpuQuota, row.memoryQuotaGi, row.cpuUsed, row.memoryUsedGi, row.cpuUtilizationPct, row.memoryUtilizationPct].join(",")
+    [row.namespace, row.status, row.cpuQuota, row.memoryQuotaGi, row.cpuUsed, row.memoryUsedGi, row.cpuUtilizationPct, row.memoryUtilizationPct]
   );
-  return [header, ...rows].join("\n") + "\n";
+  return toCsvDocument(CSV_HEADER, rows);
 }
