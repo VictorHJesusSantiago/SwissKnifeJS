@@ -19,7 +19,6 @@ async function toBase64(path: string): Promise<string> {
   return buffer.toString("base64");
 }
 
-/** Gera um relatório HTML autocontido (imagens embutidas em base64, sem servidor). */
 export async function generateHtmlReport(entries: readonly ReportEntry[]): Promise<string> {
   const sections = await Promise.all(
     entries.map(async (entry) => {

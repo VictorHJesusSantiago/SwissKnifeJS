@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { parseArgs, numberArg, stringArg } from "../../core/src/args.js";
 import { comparePng, type DiffResult } from "./diff.js";
 import type { Region } from "./regionTolerance.js";
-import { parseViewports, pathForViewport, type Viewport } from "./viewports.js";
+import { parseViewports, pathForViewport } from "./viewports.js";
 import { runInteractiveApproval, type PendingDiff } from "./interactiveApproval.js";
 import { writeHtmlReport, type ReportEntry } from "./htmlReport.js";
 
@@ -109,7 +109,6 @@ async function main(): Promise<void> {
   if (command === "approve") return runApprove(args);
   if (command === "report") return runReport(args);
   if (command === "compare") return runCompare(args, true);
-  // Compatibilidade retroativa: `visual-regression <baseline> <actual>` == `compare`.
   return runCompare(args, false);
 }
 

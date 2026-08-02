@@ -35,7 +35,6 @@ export async function comparePng(
   };
 }
 
-/** Compara dois PNGs já carregados, gerando a imagem de diff e a contagem de pixels alterados. */
 export function diffImages(
   baseline: PNG,
   actual: PNG,

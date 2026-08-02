@@ -1,6 +1,5 @@
 import * as vscode from "vscode";
 
-// ---------- Pomodoro / Focus timer state ----------
 let timer: NodeJS.Timeout | undefined;
 let endsAt = 0;
 let paused = false;
@@ -10,7 +9,7 @@ let currentPhaseMinutes = 0;
 let cyclesCompleted = 0;
 
 interface FocusSession {
-  date: string; // ISO
+  date: string;
   durationMinutes: number;
   phase: "focus";
 }
@@ -50,12 +49,10 @@ export function activate(context: vscode.ExtensionContext): void {
   const sessionsUri = vscode.Uri.joinPath(context.globalStorageUri, "focus-sessions.json");
   const tasksUri = vscode.Uri.joinPath(context.globalStorageUri, "tasks.json");
 
-  // ---------- Pomodoro status bar ----------
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   status.command = "swissknife.stopFocus";
   context.subscriptions.push(status);
 
-  // ---------- Pending tasks status bar ----------
   const tasksStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 99);
   tasksStatus.command = "swissknife.manageTasks";
   context.subscriptions.push(tasksStatus);
@@ -164,14 +161,13 @@ export function activate(context: vscode.ExtensionContext): void {
     const uri = vscode.Uri.joinPath(context.globalStorageUri, "notes.md");
     await vscode.workspace.fs.createDirectory(context.globalStorageUri);
     let previous: Uint8Array<ArrayBufferLike> = new Uint8Array();
-    try { previous = await vscode.workspace.fs.readFile(uri); } catch { /* primeira nota */ }
+    try { previous = await vscode.workspace.fs.readFile(uri); } catch { }
     const line = `- ${new Date().toISOString()} — ${note}\n`;
     await vscode.workspace.fs.writeFile(uri, Buffer.concat([Buffer.from(previous), Buffer.from(line)]));
     const open = await vscode.window.showInformationMessage("Nota salva.", "Abrir notas");
     if (open) await vscode.window.showTextDocument(uri);
   }));
 
-  // ---------- Focus session history / weekly report ----------
   context.subscriptions.push(vscode.commands.registerCommand("swissknife.weeklyFocusReport", async () => {
     const sessions = await readJson<FocusSession[]>(sessionsUri, []);
     const now = Date.now();
@@ -213,7 +209,6 @@ export function activate(context: vscode.ExtensionContext): void {
 </body></html>`;
   }));
 
-  // ---------- Quick snippets ----------
   const insertSnippet = async (text: string): Promise<void> => {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
@@ -248,7 +243,6 @@ export function activate(context: vscode.ExtensionContext): void {
     await insertSnippet(snippets[pick] ?? "");
   }));
 
-  // ---------- Pending tasks management ----------
   context.subscriptions.push(vscode.commands.registerCommand("swissknife.manageTasks", async () => {
     const tasks = await readJson<TaskItem[]>(tasksUri, []);
     const ADD = "$(add) Adicionar nova tarefa…";

@@ -1,18 +1,10 @@
-/**
- * Suporte a tolerância de diferença configurável por região da imagem.
- * Permite ignorar áreas dinâmicas (relógios, ads, etc.) ou definir um
- * limiar de diferença de cor específico para uma sub-região retangular.
- */
 export interface Region {
   x: number;
   y: number;
   width: number;
   height: number;
-  /** Ignora completamente qualquer diferença dentro da região. */
   ignore?: boolean;
-  /** Limiar de diferença de cor (0-1) específico para a região. */
   threshold?: number;
-  /** Nome opcional, útil para depuração/relatórios. */
   name?: string;
 }
 
@@ -20,11 +12,6 @@ export function isInRegion(x: number, y: number, region: Region): boolean {
   return x >= region.x && x < region.x + region.width && y >= region.y && y < region.y + region.height;
 }
 
-/**
- * Resolve o limiar efetivo para um pixel considerando as regiões configuradas.
- * Regiões posteriores na lista têm prioridade sobre as anteriores quando
- * se sobrepõem. Retorna `null` quando o pixel deve ser ignorado por completo.
- */
 export function thresholdForPixel(x: number, y: number, baseThreshold: number, regions: readonly Region[]): number | null {
   let threshold = baseThreshold;
   let ignored = false;

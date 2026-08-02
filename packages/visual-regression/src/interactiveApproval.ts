@@ -17,11 +17,6 @@ export interface ApprovalOutcome {
 
 const AFFIRMATIVE = new Set(["y", "yes", "s", "sim"]);
 
-/**
- * CLI interativa: mostra cada diff pendente (referenciando o path do arquivo
- * de diff gerado) e pergunta se a nova imagem deve ser aceita como baseline.
- * Em caso afirmativo, copia o arquivo `actual` por cima do `baseline`.
- */
 export async function runInteractiveApproval(
   pending: readonly PendingDiff[],
   input: NodeJS.ReadableStream = process.stdin,
