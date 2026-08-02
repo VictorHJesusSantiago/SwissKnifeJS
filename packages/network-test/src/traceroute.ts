@@ -15,7 +15,6 @@ export interface TracerouteResult {
   completed: boolean;
 }
 
-/** Extrai o endereço IP e o RTT (ms) de uma linha de saída do utilitário de traceroute do SO. */
 export function parseTracerouteLine(line: string, hopNumber: number): TracerouteHop {
   const trimmed = line.trim();
   if (/\*\s*\*\s*\*/.test(trimmed) || /Request timed out/i.test(trimmed)) {
@@ -31,7 +30,6 @@ export function parseTracerouteLine(line: string, hopNumber: number): Traceroute
   };
 }
 
-/** Executa o utilitário de traceroute nativo do SO (tracert no Windows, traceroute no Unix) como fallback multiplataforma. */
 export function runSystemTraceroute(target: string, maxHops = 30): Promise<TracerouteResult> {
   return new Promise((resolve, reject) => {
     const isWindows = platform === "win32";
@@ -54,12 +52,6 @@ export function runSystemTraceroute(target: string, maxHops = 30): Promise<Trace
   });
 }
 
-/**
- * Traceroute simplificado usando UDP com TTL incremental (sem depender de sockets raw/ICMP,
- * que exigem privilégios elevados). Envia um datagrama por TTL e mede o tempo até obter
- * qualquer resposta (ou timeout), servindo como aproximação portátil quando o utilitário do
- * SO não está disponível.
- */
 export async function udpTtlProbe(target: string, port: number, maxHops = 30, timeoutMs = 1000): Promise<TracerouteResult> {
   const hops: TracerouteHop[] = [];
   for (let ttl = 1; ttl <= maxHops; ttl += 1) {
@@ -99,12 +91,6 @@ export interface MtuResult {
   testedSizes: { size: number; ok: boolean }[];
 }
 
-/**
- * Descoberta simplificada de Path MTU: testa envio de payloads UDP de tamanhos decrescentes
- * (a partir do MTU de Ethernet padrão) e considera "ok" o maior tamanho aceito localmente pelo
- * socket sem erro de fragmentação (EMSGSIZE), servindo como aproximação portátil já que setar
- * o bit DF diretamente não é exposto pela API `dgram` do Node em todas as plataformas.
- */
 export async function discoverPathMtu(target: string, port: number, candidateSizes = [1500, 1492, 1400, 1280, 1024, 576, 508]): Promise<MtuResult> {
   const testedSizes: { size: number; ok: boolean }[] = [];
   let pathMtu: number | undefined;

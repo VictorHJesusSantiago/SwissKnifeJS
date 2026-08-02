@@ -4,6 +4,28 @@ function pascalCase(name: string): string {
   return name.replace(/(^|[-_ /{}])([a-zA-Z0-9])/g, (_, __, c: string) => c.toUpperCase()).replace(/[^a-zA-Z0-9]/g, "");
 }
 
+const RESERVED_WORDS = new Set([
+  "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do",
+  "else", "enum", "export", "extends", "false", "finally", "for", "function", "if", "import",
+  "in", "instanceof", "new", "null", "return", "super", "switch", "this", "throw", "true",
+  "try", "typeof", "var", "void", "while", "with", "yield", "await", "let", "static", "implements",
+  "interface", "package", "private", "protected", "public", "request", "fetch"
+]);
+
+export function safeIdentifier(raw: string, fallback: string): string {
+  const cleaned = raw.replace(/[^A-Za-z0-9_$]/g, "_").replace(/^[0-9]/, "_$&");
+  if (!cleaned || /^_+$/.test(cleaned)) return fallback;
+  return RESERVED_WORDS.has(cleaned) ? `${cleaned}_` : cleaned;
+}
+
+function propertyKey(name: string): string {
+  return JSON.stringify(name);
+}
+
+function escapeTemplateLiteral(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$/g, "\\$");
+}
+
 function schemaToType(raw: Schema | undefined, spec: OpenApi, depth = 0): string {
   const schema = resolveSchema(raw, spec);
   if (!schema || depth > 8) return "unknown";
@@ -12,7 +34,7 @@ function schemaToType(raw: Schema | undefined, spec: OpenApi, depth = 0): string
     const props = Object.entries(schema.properties ?? {});
     if (!props.length) return "Record<string, unknown>";
     const required = new Set(schema.required ?? []);
-    const fields = props.map(([key, value]) => `${key}${required.has(key) ? "" : "?"}: ${schemaToType(value, spec, depth + 1)};`);
+    const fields = props.map(([key, value]) => `${propertyKey(key)}${required.has(key) ? "" : "?"}: ${schemaToType(value, spec, depth + 1)};`);
     return `{ ${fields.join(" ")} }`;
   }
   if (schema.type === "array") return `Array<${schemaToType(schema.items, spec, depth + 1)}>`;
@@ -28,8 +50,11 @@ export function generateTypeScriptSdk(spec: OpenApi): string {
     "",
   ];
 
+  let schemaIndex = 0;
   for (const [name, schema] of Object.entries(spec.components?.schemas ?? {})) {
-    lines.push(`export interface ${pascalCase(name)} ${schemaToType(schema, spec)}`, "");
+    schemaIndex += 1;
+    const typeName = safeIdentifier(pascalCase(name), `Schema${schemaIndex}`);
+    lines.push(`export interface ${typeName} ${schemaToType(schema, spec)}`, "");
   }
 
   const baseUrl = spec.servers?.[0]?.url ?? "";
@@ -59,24 +84,33 @@ export function generateTypeScriptSdk(spec: OpenApi): string {
       const operation = item[method];
       if (!operation) continue;
       anonymousIndex += 1;
-      const functionName = operation.operationId ?? `${method}${pascalCase(path)}${anonymousIndex}`;
+      const fallbackName = `${method}${pascalCase(path)}${anonymousIndex}`;
+      const functionName = safeIdentifier(operation.operationId ?? fallbackName, fallbackName);
       const pathParams = (operation.parameters ?? []).filter((p) => p.in === "path");
       const queryParams = (operation.parameters ?? []).filter((p) => p.in === "query");
+      const argName = new Map<string, string>();
+      for (const [index, param] of [...pathParams, ...queryParams].entries()) {
+        argName.set(param.name, safeIdentifier(param.name, `arg${index}`));
+      }
       const jsonBody = operation.requestBody?.content?.["application/json"];
       const responseSchema = operation.responses["200"]?.content?.["application/json"]?.schema
         ?? operation.responses["201"]?.content?.["application/json"]?.schema;
       const returnType = responseSchema ? schemaToType(responseSchema, spec) : "unknown";
 
       const args: string[] = [];
-      for (const param of pathParams) args.push(`${param.name}: ${schemaToType(param.schema, spec)}`);
-      for (const param of queryParams) args.push(`${param.name}${param.required ? "" : "?"}: ${schemaToType(param.schema, spec)}`);
+      for (const param of pathParams) args.push(`${argName.get(param.name)!}: ${schemaToType(param.schema, spec)}`);
+      for (const param of queryParams) args.push(`${argName.get(param.name)!}${param.required ? "" : "?"}: ${schemaToType(param.schema, spec)}`);
       if (jsonBody) args.push(`body: ${schemaToType(jsonBody.schema, spec)}`);
       args.push("options?: RequestOptions");
 
-      let resolvedPath = path.replace(/\{([^}]+)\}/g, (_, name: string) => `\${${name}}`);
+      let resolvedPath = path.replace(/\{([^}]+)\}|[^{]+|\{/g, (original: string, name?: string) => {
+        if (name === undefined) return escapeTemplateLiteral(original);
+        const identifier = argName.get(name);
+        return identifier ? `\${encodeURIComponent(String(${identifier}))}` : escapeTemplateLiteral(original);
+      });
       if (queryParams.length) {
         const queryExpr = queryParams
-          .map((p) => `${JSON.stringify(p.name)}=\${encodeURIComponent(String(${p.name}))}`)
+          .map((p) => `${encodeURIComponent(p.name)}=\${encodeURIComponent(String(${argName.get(p.name)!}))}`)
           .join("&");
         resolvedPath += `?${queryExpr}`;
       }

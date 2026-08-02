@@ -15,7 +15,6 @@ export interface JitterTestResult {
   measuredAt: string;
 }
 
-/** Calcula jitter (variação média de latência entre pacotes consecutivos, estilo RFC 3550) e perda a partir de uma lista de RTTs (undefined = pacote perdido). */
 export function computeJitterStats(rtts: (number | undefined)[]): {
   packetsSent: number; packetsReceived: number; lossPercent: number;
   avgLatencyMs: number; jitterMs: number; minLatencyMs: number; maxLatencyMs: number;
@@ -41,12 +40,22 @@ export function computeJitterStats(rtts: (number | undefined)[]): {
   };
 }
 
-/** Inicia um listener UDP de eco (echo) usado como alvo local para testes ponta a ponta de jitter/perda. */
-export function startJitterEchoServer(port: number): Socket {
+const SEQUENCE_BYTES = 4;
+const MAX_ECHO_BYTES = 1_024;
+
+export function startJitterEchoServer(port: number, onError: (error: Error) => void = defaultOnError): Socket {
   const socket = createSocket("udp4");
-  socket.on("message", (message, remote) => socket.send(message, remote.port, remote.address));
+  socket.on("error", onError);
+  socket.on("message", (message, remote) => {
+    if (message.length === 0 || message.length > MAX_ECHO_BYTES) return;
+    socket.send(message, remote.port, remote.address, (error) => { if (error) onError(error); });
+  });
   socket.bind(port);
   return socket;
+}
+
+function defaultOnError(error: Error): void {
+  console.error("[jitter] erro no socket UDP:", error.message);
 }
 
 export interface JitterTestOptions {
@@ -57,7 +66,6 @@ export interface JitterTestOptions {
   timeoutMs?: number;
 }
 
-/** Envia uma sequência de pacotes UDP a um host:porta (ex.: um listener de eco local) medindo RTT por pacote. */
 export async function runJitterTest(options: JitterTestOptions): Promise<JitterTestResult> {
   const { host, port, count = 20, intervalMs = 50, timeoutMs = 1000 } = options;
   const socket = createSocket("udp4");
@@ -65,6 +73,7 @@ export async function runJitterTest(options: JitterTestOptions): Promise<JitterT
   const pending = new Map<number, { sentAt: number; timer: NodeJS.Timeout; resolve: () => void }>();
 
   socket.on("message", (message) => {
+    if (message.length < SEQUENCE_BYTES) return;
     const sequence = message.readUInt32BE(0);
     const entry = pending.get(sequence);
     if (!entry) return;
@@ -73,6 +82,7 @@ export async function runJitterTest(options: JitterTestOptions): Promise<JitterT
     rtts[sequence] = performance.now() - entry.sentAt;
     entry.resolve();
   });
+  socket.on("error", (error) => console.error("[jitter] erro no socket UDP:", error.message));
 
   await new Promise<void>((resolve, reject) => {
     socket.once("error", reject);
@@ -80,13 +90,13 @@ export async function runJitterTest(options: JitterTestOptions): Promise<JitterT
   });
 
   for (let sequence = 0; sequence < count; sequence += 1) {
-    const buffer = Buffer.alloc(4);
+    const buffer = Buffer.alloc(SEQUENCE_BYTES);
     buffer.writeUInt32BE(sequence, 0);
     const sentAt = performance.now();
     await new Promise<void>((resolve) => {
       const timer = setTimeout(() => { pending.delete(sequence); resolve(); }, timeoutMs);
       pending.set(sequence, { sentAt, timer, resolve });
-      socket.send(buffer, port, host, () => { /* envio assíncrono, resposta tratada pelo listener */ });
+      socket.send(buffer, port, host, () => { });
     });
     if (intervalMs > 0 && sequence < count - 1) await sleep(intervalMs);
   }
