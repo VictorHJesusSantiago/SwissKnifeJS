@@ -65,7 +65,6 @@ describe("mockIntegration", () => {
     expect(contract.interactions).toHaveLength(1);
     expect(contract.interactions[0]!.request.path).toBe("/users/1");
 
-    // O contrato gerado a partir da gravação deve ser verificável contra um provider real (aqui, o próprio mock).
     const providerServer = createMockServer(spec);
     const providerUrl = await listen(providerServer);
     const report = await verifyContract(contract, providerUrl);

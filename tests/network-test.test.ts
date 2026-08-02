@@ -17,7 +17,6 @@ describe("computeJitterStats", () => {
     expect(stats.packetsReceived).toBe(4);
     expect(stats.lossPercent).toBe(20);
     expect(stats.avgLatencyMs).toBeCloseTo((10 + 12 + 14 + 11) / 4, 2);
-    // jitter: |12-10| + |14-12| + |11-14| = 2 + 2 + 3 = 7 / 3
     expect(stats.jitterMs).toBeCloseTo(7 / 3, 2);
     expect(stats.minLatencyMs).toBe(10);
     expect(stats.maxLatencyMs).toBe(14);

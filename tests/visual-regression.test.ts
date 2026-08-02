@@ -85,7 +85,6 @@ describe("diffImages", () => {
 
   it("aplica threshold mais permissivo em uma região específica", () => {
     const baseline = makePng(4, 4, () => [10, 10, 10, 255]);
-    // diferença pequena (delta ~ 20/255 ~ 0.078) dentro da região tolerante
     const actual = makePng(4, 4, (x, y) => (x === 0 && y === 0 ? [30, 10, 10, 255] : [10, 10, 10, 255]));
     const strictRegion: Region = { x: 0, y: 0, width: 2, height: 2, threshold: 0.01 };
     const lenientRegion: Region = { x: 0, y: 0, width: 2, height: 2, threshold: 0.5 };
