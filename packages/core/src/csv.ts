@@ -1,4 +1,3 @@
-
 const FORMULA_TRIGGERS = /^[=+\-@\t\r]/;
 
 export function csvCell(value: unknown): string {

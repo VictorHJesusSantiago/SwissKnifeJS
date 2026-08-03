@@ -1,4 +1,3 @@
-
 const PAGE_WIDTH = 612;
 const PAGE_HEIGHT = 792;
 const MARGIN_LEFT = 50;

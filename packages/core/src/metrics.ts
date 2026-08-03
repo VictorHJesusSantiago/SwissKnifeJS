@@ -1,4 +1,3 @@
-
 type Labels = Record<string, string>;
 
 function renderLabels(labels: Labels): string {
