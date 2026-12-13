@@ -143,5 +143,8 @@ export async function buildFaqServer(config: FaqServerConfig = {}): Promise<Serv
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  serve(await buildFaqServer(), { name: "FAQ bot", port: Number(process.env.PORT ?? 4070) });
+  serve(await buildFaqServer(), {
+    name: "FAQ bot", port: Number(process.env.PORT ?? 4070),
+    requiredSecrets: [{ name: "FAQ_ADMIN_TOKEN", value: process.env.FAQ_ADMIN_TOKEN }]
+  });
 }

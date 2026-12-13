@@ -24,6 +24,10 @@ export function validateValue(value: unknown, raw: Schema | undefined, spec: Ope
 }
 
 export async function testContract(spec: OpenApi, baseUrl: string): Promise<ContractReport> {
+  const base = new URL(baseUrl);
+  if ((base.protocol !== "http:" && base.protocol !== "https:") || base.username || base.password) {
+    throw new Error("baseUrl deve usar HTTP(S) sem credenciais embutidas");
+  }
   const failures: ContractFailure[] = [];
   const passedOperations: string[] = [];
   let passed = 0;
@@ -35,8 +39,13 @@ export async function testContract(spec: OpenApi, baseUrl: string): Promise<Cont
     const requestMedia = operation.requestBody?.content?.["application/json"];
     const body = requestMedia ? JSON.stringify(requestMedia.example ?? sampleFromSchema(requestMedia.schema, spec)) : undefined;
     try {
-      const response = await fetch(new URL(requestPath, baseUrl), {
-        method: method.toUpperCase(), headers: body ? { "content-type": "application/json" } : undefined, body
+      const url = new URL(requestPath, base.origin);
+      if (url.origin !== base.origin) throw new Error("O caminho OpenAPI deve permanecer na origem base");
+      const response = await fetch(url, {
+        method: method.toUpperCase(),
+        headers: body ? { "content-type": "application/json" } : undefined,
+        body,
+        redirect: "error"
       });
       const definition = operation.responses[String(response.status)] ?? operation.responses.default;
       if (!definition) throw new Error(`status ${response.status} não documentado`);

@@ -42,10 +42,9 @@ export class InMemoryRateLimitStore implements RateLimitStore {
 }
 
 export function clientIp(request: IncomingMessage): string {
-  const forwarded = request.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.length > 0) {
-    return forwarded.split(",")[0]!.trim();
-  }
+  // Forwarded headers are client-controlled unless a trusted proxy layer
+  // removes/replaces them. Use the socket peer by default so callers cannot
+  // evade the limiter by rotating X-Forwarded-For values.
   return request.socket.remoteAddress ?? "unknown";
 }
 
