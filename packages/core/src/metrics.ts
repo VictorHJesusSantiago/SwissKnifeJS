@@ -30,6 +30,7 @@ class Counter {
 }
 
 const DEFAULT_BUCKETS = [5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
+const HTTP_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "CONNECT"]);
 
 class Histogram {
   private readonly series = new Map<string, { labels: Labels; counts: number[]; sum: number; total: number }>();
@@ -74,10 +75,12 @@ export class HttpMetrics {
   }
 
   record(method: string, status: number, durationMs: number): void {
-    const labels = { method: method.toUpperCase(), status: String(status) };
+    const normalizedMethod = method.toUpperCase();
+    const methodLabel = HTTP_METHODS.has(normalizedMethod) ? normalizedMethod : "OTHER";
+    const labels = { method: methodLabel, status: String(status) };
     this.requests.inc(labels);
-    if (status >= 500) this.errors.inc({ method: method.toUpperCase() });
-    this.duration.observe(durationMs, { method: method.toUpperCase() });
+    if (status >= 500) this.errors.inc({ method: methodLabel });
+    this.duration.observe(durationMs, { method: methodLabel });
   }
 
   render(): string {

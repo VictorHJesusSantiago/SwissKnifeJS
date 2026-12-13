@@ -1,4 +1,4 @@
-const FORMULA_TRIGGERS = /^[=+\-@\t\r]/;
+const FORMULA_TRIGGERS = /^(?:[\t\r\n]|[\s\uFEFF]*[=+\-@])/;
 
 export function csvCell(value: unknown): string {
   let text = value === null || value === undefined ? "" : String(value);

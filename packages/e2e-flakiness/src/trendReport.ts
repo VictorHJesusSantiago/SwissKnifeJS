@@ -53,10 +53,18 @@ function svgSparkline(points: TestTrendPoint[]): string {
       const barHeight = point.outcome === "missing" ? 4 : point.outcome === "failed" ? height : height * 0.4;
       const x = index * 12;
       const y = height - barHeight;
-      return `<rect x="${x}" y="${y}" width="9" height="${barHeight}" fill="${colors[point.outcome]}"><title>${point.at}: ${point.outcome}</title></rect>`;
+      return `<rect x="${x}" y="${y}" width="9" height="${barHeight}" fill="${colors[point.outcome]}"><title>${escapeHtml(point.at)}: ${escapeHtml(point.outcome)}</title></rect>`;
     })
     .join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" role="img" aria-label="tendência">${bars}</svg>`;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]!));
+}
+
+function markdownCell(value: string): string {
+  return escapeHtml(value).replace(/\|/g, "&#124;").replace(/[\r\n]+/g, " ");
 }
 
 export function renderTrendReportMarkdown(history: TestHistory, windowSize = 30): string {
@@ -70,11 +78,11 @@ export function renderTrendReportMarkdown(history: TestHistory, windowSize = 30)
     "| --- | --- | --- |"
   ];
   for (const trend of trends) {
-    lines.push(`| ${trend.title} | ${(trend.flakinessRate * 100).toFixed(1)}% | \`${trend.sparkline}\` |`);
+    lines.push(`| ${markdownCell(trend.title)} | ${(trend.flakinessRate * 100).toFixed(1)}% | \`${trend.sparkline}\` |`);
   }
   lines.push("", "## Gráficos SVG por teste", "");
   for (const trend of trends) {
-    lines.push(`### ${trend.title}`, "", svgSparkline(trend.points), "");
+    lines.push(`### ${markdownCell(trend.title)}`, "", svgSparkline(trend.points), "");
   }
   return lines.join("\n");
 }
