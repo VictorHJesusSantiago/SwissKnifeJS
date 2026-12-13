@@ -46,7 +46,7 @@
 
 ---
 
-## 📑 Índice
+## 📑 Tabla de Contenidos
 
 <details>
 <summary>▶️ <strong>Haga clic para expandir / contraer esta sección</strong></summary>
@@ -95,32 +95,37 @@
 
 </details>
 
-## 🌟 Resumen
+## 🌟 Visión General
 
 <details>
-<summary>▶️ <strong>Haga clic para expandir / contraer esta sección</strong></summary>
+<summary>Haga clic para expandir o contraer esta sección</summary>
 
-**SwissKnifeJS** es un **monorepo npm-workspaces** de **16 paquetes TypeScript/Node.js** que cubre DevOps y productividad: monitoreo de uptime & TLS (`uptime-ssl`), bots de FAQ Slack/Teams (`faq-bot`), extensión de VS Code (`vscode-productivity`), un gestor de snippets Electron (`snippet-manager`), pruebas de red distribuidas (`network-test`), una CLI multi-cloud para AWS/Azure/GCP (`multicloud-cli`), un portal self-service de Kubernetes (`k8s-portal`), mock/documentación OpenAPI (`openapi-mock`, `openapi-docgen`), pruebas de contrato (`contract-tester`), historial de flakiness de Playwright (`e2e-flakiness`), regresión visual de PNG (`visual-regression`), retros de sprint de Jira/Azure DevOps (`sprint-retro`) y un agregador de logs ligero (`log-aggregator`).
-
-La raíz del workspace añade `core` (helpers compartidos) y `cli` (punto de entrada unificado).
-
-> 🧰 **Principio central:** almacenamiento local y transparente; configuración por JSON + env; APIs HTTP sin infraestructura externa; validación de entrada y cierre ordenado; componentes pequeños importables como biblioteca.
-
-### 🎯 Objetivos del Sistema
-
-| Objetivo | Descripción |
-|----------|-------------|
-| 📊 **Monitorear** | Uptime, latencia, expiración de certificado TLS |
-| 🤖 **Automatizar** | Bots de triaje FAQ vía webhooks Slack/Teams |
-| ☁️ **Cloud** | Interfaz unificada AWS / Azure / GCP |
-| 📚 **OpenAPI** | Mock, validar y documentar APIs |
-| ✅ **Probar** | Pruebas de contrato + e2e + regresión visual |
-| 📉 **Observabilidad** | Agregación y búsqueda de logs |
-
----
+Esta sección resume el propósito y los flujos del proyecto. Consulte también las descripciones de módulos existentes en este README.
 
 </details>
 
+
+---
+
+<div align="center">
+
+---
+
+### SwissKnifeJS
+
+*Herramientas DevOps & productividad — 16 paquetes TypeScript, un workspace.*
+
+[![TypeScript](https://img.shields.io/badge/Escrito%20en-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Node](https://img.shields.io/badge/Runtime-Node%2020%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Vitest](https://img.shields.io/badge/Probado%20con-Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)](https://vitest.dev/)
+
+<br/>
+
+```
+"Herramientas pequeñas, almacenamiento local, sin infra externa — del terminal a la IDE."
+```
+
+</div>
 ## 🏗️ Arquitectura del Sistema
 
 <details>
@@ -478,7 +483,7 @@ npm run coverage
 
 </details>
 
-## 📊 Métricas & Monitoreo
+## 📊 Métricas & Monitorización
 
 <details>
 <summary>▶️ <strong>Haga clic para expandir / contraer esta sección</strong></summary>
@@ -520,24 +525,28 @@ npm run lint
 
 </details>
 
+### 🌟 Resumen
+
+<details>
+<summary>▶️ <strong>Haga clic para expandir / contraer esta sección</strong></summary>
+
+**SwissKnifeJS** es un **monorepo npm-workspaces** de **16 paquetes TypeScript/Node.js** que cubre DevOps y productividad: monitoreo de uptime & TLS (`uptime-ssl`), bots de FAQ Slack/Teams (`faq-bot`), extensión de VS Code (`vscode-productivity`), un gestor de snippets Electron (`snippet-manager`), pruebas de red distribuidas (`network-test`), una CLI multi-cloud para AWS/Azure/GCP (`multicloud-cli`), un portal self-service de Kubernetes (`k8s-portal`), mock/documentación OpenAPI (`openapi-mock`, `openapi-docgen`), pruebas de contrato (`contract-tester`), historial de flakiness de Playwright (`e2e-flakiness`), regresión visual de PNG (`visual-regression`), retros de sprint de Jira/Azure DevOps (`sprint-retro`) y un agregador de logs ligero (`log-aggregator`).
+
+La raíz del workspace añade `core` (helpers compartidos) y `cli` (punto de entrada unificado).
+
+> 🧰 **Principio central:** almacenamiento local y transparente; configuración por JSON + env; APIs HTTP sin infraestructura externa; validación de entrada y cierre ordenado; componentes pequeños importables como biblioteca.
+
+### 🎯 Objetivos del Sistema
+
+| Objetivo | Descripción |
+|----------|-------------|
+| 📊 **Monitorear** | Uptime, latencia, expiración de certificado TLS |
+| 🤖 **Automatizar** | Bots de triaje FAQ vía webhooks Slack/Teams |
+| ☁️ **Cloud** | Interfaz unificada AWS / Azure / GCP |
+| 📚 **OpenAPI** | Mock, validar y documentar APIs |
+| ✅ **Probar** | Pruebas de contrato + e2e + regresión visual |
+| 📉 **Observabilidad** | Agregación y búsqueda de logs |
+
 ---
 
-<div align="center">
-
----
-
-### SwissKnifeJS
-
-*Herramientas DevOps & productividad — 16 paquetes TypeScript, un workspace.*
-
-[![TypeScript](https://img.shields.io/badge/Escrito%20en-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Node](https://img.shields.io/badge/Runtime-Node%2020%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Vitest](https://img.shields.io/badge/Probado%20con-Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)](https://vitest.dev/)
-
-<br/>
-
-```
-"Herramientas pequeñas, almacenamiento local, sin infra externa — del terminal a la IDE."
-```
-
-</div>
+</details>

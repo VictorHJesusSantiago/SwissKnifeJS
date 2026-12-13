@@ -23,7 +23,7 @@
 ---
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Node](https://img.shields.io/badge/Node-20%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Node](https://img.shields.io/badge/Node-22%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Vitest](https://img.shields.io/badge/Tests-Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Monorepo](https://img.shields.io/badge/Monorepo-npm%20Workspaces-7B2CBF?style=for-the-badge)]()
 [![License](https://img.shields.io/badge/License-Educational-8B5CF6?style=for-the-badge)]()
@@ -40,7 +40,7 @@
 ![Packages](https://img.shields.io/badge/Packages-16-10B981?style=flat-square)
 ![TS Files](https://img.shields.io/badge/TS%20Files-111-3178C6?style=flat-square)
 ![Tests](https://img.shields.io/badge/Test%20Files-32-6E9F18?style=flat-square)
-![Runtime](https://img.shields.io/badge/Runtime-Node%2020%2B-339933?style=flat-square)
+![Runtime](https://img.shields.io/badge/Runtime-Node%2022%2B-339933?style=flat-square)
 
 </div>
 
@@ -176,7 +176,7 @@ flowchart LR
 | Layer | Technology | Version | Purpose |
 |-------|-----------|---------|---------|
 | **🧠 Language** | TypeScript | 5.8 | All packages |
-| **🖥️ Runtime** | Node.js | 20+ | Execution |
+| **🖥️ Runtime** | Node.js | 22+ | Execution |
 | **📦 Build** | `tsc` + npm workspaces | — | Monorepo build |
 | **🧪 Tests** | Vitest | 3.x | Unit/integration tests |
 | **🗄️ Config** | JSON + env vars | — | Tool configuration |
@@ -314,7 +314,7 @@ SwissKnifeJS/
 
 | ID | Category | Requirement | Target |
 |----|----------|-------------|--------|
-| **RNF-01** | 🧰 Portability | Node 20+, works anywhere | No external infra |
+| **RNF-01** | 🧰 Portability | Node 22+, works anywhere | No external infra |
 | **RNF-02** | ✅ Correctness | Unit + integration coverage | 32 Vitest test files |
 | **RNF-03** | 🧩 Modularity | Small importable packages | 16 workspace packages |
 | **RNF-04** | 🔒 Robustness | Input validation + graceful shutdown | Tool guards + signals |
@@ -421,7 +421,7 @@ sequenceDiagram
 ### Prerequisites
 
 ```bash
-node --version    # Node 20+
+node --version    # Node 22+
 npm --version
 ```
 
@@ -488,7 +488,7 @@ npm run coverage
 | Packages | 16 |
 | TypeScript files (packages) | 111 |
 | Vitest test files | 32 |
-| Runtime | Node 20+ |
+| Runtime | Node 22+ |
 | Test runner | Vitest 3 |
 | Linter | ESLint 9 |
 
@@ -531,7 +531,7 @@ npm run lint
 *DevOps & productivity tools — 16 TypeScript packages, one workspace.*
 
 [![TypeScript](https://img.shields.io/badge/Written%20in-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Node](https://img.shields.io/badge/Runtime-Node%2020%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Node](https://img.shields.io/badge/Runtime-Node%2022%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Vitest](https://img.shields.io/badge/Tested%20with-Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)](https://vitest.dev/)
 
 <br/>
