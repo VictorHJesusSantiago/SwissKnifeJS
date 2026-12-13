@@ -22,6 +22,7 @@ services:
       HOST: "0.0.0.0"
       DATA_FILE: /data/logs.ndjson
       LOGS_ADMIN_TOKEN: ${LOGS_ADMIN_TOKEN:?defina LOGS_ADMIN_TOKEN}
+      LOGS_INGEST_TOKEN: ${LOGS_INGEST_TOKEN:?defina LOGS_INGEST_TOKEN}
       ALERTS_FILE: /data/alert-rules.json
       SAVED_QUERIES_FILE: /data/saved-queries.json
       ALERTS_FILE_BASE_DIR: /data/alerts

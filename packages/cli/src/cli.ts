@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { checkAllHealth, color, parseArgs, printOutput, runPlugin } from "@swissknife/core";
@@ -6,6 +7,7 @@ import { TOOLS, findTool } from "./tools.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "..", "..", "..");
+const require = createRequire(import.meta.url);
 
 async function main(): Promise<void> {
   const [command, ...rest] = process.argv.slice(2);
@@ -56,10 +58,11 @@ async function main(): Promise<void> {
     return;
   }
 
-  const child = spawn("npx", ["tsx", join(repoRoot, tool.script), ...rest], {
+  const tsxCli = require.resolve("tsx/cli");
+  const child = spawn(process.execPath, [tsxCli, join(repoRoot, tool.script), ...rest], {
     stdio: "inherit",
     cwd: repoRoot,
-    shell: process.platform === "win32"
+    shell: false
   });
   child.on("exit", (code) => {
     process.exitCode = code ?? 0;

@@ -1,9 +1,16 @@
 import type { Server } from "node:http";
+import { isIP } from "node:net";
+
+export interface RequiredSecret {
+  name: string;
+  value: string | undefined;
+}
 
 export interface ServeOptions {
   name: string;
   port: number;
   host?: string;
+  requiredSecrets?: readonly RequiredSecret[];
   shutdownTimeoutMs?: number;
   onShutdown?: () => Promise<void> | void;
 }
@@ -13,6 +20,14 @@ const DEFAULT_SHUTDOWN_TIMEOUT_MS = 10_000;
 export function serve(server: Server, options: ServeOptions): Server {
   const host = options.host ?? process.env.HOST ?? "127.0.0.1";
   const shutdownTimeoutMs = options.shutdownTimeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
+  if (isPublicBind(host)) {
+    const missing = (options.requiredSecrets ?? []).filter((secret) =>
+      !secret.value || Buffer.byteLength(secret.value, "utf8") < 32
+    );
+    if (missing.length) {
+      throw new Error(`Public binding requires secrets of at least 32 bytes: ${missing.map((secret) => secret.name).join(", ")}`);
+    }
+  }
 
   server.headersTimeout = 20_000;
   server.requestTimeout = 60_000;
@@ -51,6 +66,15 @@ export function serve(server: Server, options: ServeOptions): Server {
   return server.listen(port(options.port), host, () =>
     console.log(`${options.name} em http://${host}:${options.port}`)
   );
+}
+
+export function isPublicBind(host: string): boolean {
+  const normalized = host.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (normalized === "localhost" || normalized.endsWith(".localhost")) return false;
+  const family = isIP(normalized);
+  if (family === 4) return !normalized.startsWith("127.");
+  if (family === 6) return normalized !== "::1" && !normalized.startsWith("::ffff:127.");
+  return true;
 }
 
 function port(value: number): number {
