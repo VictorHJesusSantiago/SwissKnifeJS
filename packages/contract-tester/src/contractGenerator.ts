@@ -65,8 +65,15 @@ export function shapeMatches(expected: unknown, actual: unknown, path = "$"): st
 }
 
 function buildRequestUrl(baseUrl: string, request: ContractRequest): URL {
+  const base = new URL(baseUrl);
+  if ((base.protocol !== "http:" && base.protocol !== "https:") || base.username || base.password) {
+    throw new Error("baseUrl deve usar HTTP(S) sem credenciais embutidas");
+  }
   const path = request.path.startsWith("/") ? request.path.slice(1) : request.path;
-  return new URL(path, baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
+  const basePath = base.pathname.endsWith("/") ? base.pathname : `${base.pathname}/`;
+  const url = new URL(path, `${base.origin}${basePath}`);
+  if (url.origin !== base.origin) throw new Error("O caminho do contrato deve permanecer na origem base");
+  return url;
 }
 
 export async function verifyContract(contract: Contract, baseUrl: string): Promise<ContractReport> {
@@ -81,6 +88,7 @@ export async function verifyContract(contract: Contract, baseUrl: string): Promi
       const hasBody = interaction.request.body !== undefined;
       const response = await fetch(url, {
         method: interaction.request.method.toUpperCase(),
+        redirect: "error",
         headers: {
           ...(hasBody ? { "content-type": "application/json" } : {}),
           ...(interaction.request.headers ?? {})

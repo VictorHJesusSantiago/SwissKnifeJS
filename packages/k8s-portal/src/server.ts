@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { isAuthorized, json, problem, readJson, routePath } from "../../core/src/http.js";
 import { applyRateLimit, RateLimiter } from "../../core/src/rateLimit.js";
 import { parsePageParams, sendPage, stripApiVersion } from "../../core/src/api.js";
-import { serve } from "../../core/src/lifecycle.js";
+import { isPublicBind, serve } from "../../core/src/lifecycle.js";
 import { createLogger, type Logger } from "../../core/src/logger.js";
 import { HttpMetrics, METRICS_CONTENT_TYPE } from "../../core/src/metrics.js";
 import { applyManifest, manifest, NamespaceStore, type NamespaceRequest } from "./namespaces.js";
@@ -39,6 +39,7 @@ export function buildPortalServer(config: PortalConfig = {}): Server {
 
   const adminToken = config.adminToken ?? process.env.ADMIN_TOKEN;
   const writeToken = config.writeToken ?? process.env.PORTAL_TOKEN ?? adminToken;
+  const publicBind = isPublicBind(process.env.HOST ?? "127.0.0.1");
   if (!adminToken) logger.warn("ADMIN_TOKEN não definido: rotas de escrita responderão 401");
 
   const limiter = new RateLimiter({
@@ -69,6 +70,7 @@ export function buildPortalServer(config: PortalConfig = {}): Server {
 
     try {
       if (request.method === "GET" && pathname === "/namespaces") {
+        if (publicBind && !isAuthorized(request, adminToken)) return problem(response, 401, "Unauthorized", undefined, traceId);
         return sendPage(response, await store.list(), parsePageParams(url.searchParams));
       }
       if (request.method === "POST" && pathname === "/namespaces") {
@@ -95,6 +97,7 @@ export function buildPortalServer(config: PortalConfig = {}): Server {
       }
 
       if (request.method === "GET" && pathname === "/templates") {
+        if (publicBind && !isAuthorized(request, adminToken)) return problem(response, 401, "Unauthorized", undefined, traceId);
         return sendPage(response, await templateStore.list(), parsePageParams(url.searchParams));
       }
       if (request.method === "POST" && pathname === "/templates") {
@@ -142,6 +145,7 @@ export function buildPortalServer(config: PortalConfig = {}): Server {
         return json(response, 201, await usageStore.record(body));
       }
       if (request.method === "GET" && pathname === "/reports/usage") {
+        if (publicBind && !isAuthorized(request, adminToken)) return problem(response, 401, "Unauthorized", undefined, traceId);
         const [namespaces, usage] = await Promise.all([store.list(), usageStore.list()]);
         const report = buildReport(namespaces, usage);
         if ((url.searchParams.get("format") ?? "json") === "csv") {
@@ -166,5 +170,10 @@ export function buildPortalServer(config: PortalConfig = {}): Server {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  serve(buildPortalServer(), { name: "Portal Kubernetes", port: Number(process.env.PORT ?? 4050) });
+  const adminToken = process.env.ADMIN_TOKEN;
+  const writeToken = process.env.PORTAL_TOKEN ?? adminToken;
+  serve(buildPortalServer(), {
+    name: "Portal Kubernetes", port: Number(process.env.PORT ?? 4050),
+    requiredSecrets: [{ name: "ADMIN_TOKEN", value: adminToken }, { name: "PORTAL_TOKEN", value: writeToken }]
+  });
 }
