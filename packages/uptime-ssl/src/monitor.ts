@@ -76,7 +76,7 @@ async function checkPlain(target: Target): Promise<CheckResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), target.timeoutMs ?? 10_000);
   try {
-    const response = await fetch(target.url, { headers: target.headers, redirect: "follow", signal: controller.signal });
+    const response = await fetch(target.url, { headers: target.headers, redirect: "manual", signal: controller.signal });
     const accepted = target.expectedStatus ?? ACCEPTED_STATUS;
     return {
       name: target.name, url: target.url,
