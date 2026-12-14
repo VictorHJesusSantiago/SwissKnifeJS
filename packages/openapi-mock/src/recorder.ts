@@ -1,7 +1,8 @@
 import { appendFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
-import { readBody } from "../../core/src/http.js";
+import { isAuthorized, problem, readBody } from "../../core/src/http.js";
+import { isPublicBind } from "../../core/src/lifecycle.js";
 import { createMockHandler } from "./server.js";
 import type { OpenApi } from "../../openapi-docgen/src/spec.js";
 
@@ -86,6 +87,7 @@ export function createRecordingMockServer(spec: OpenApi, outputPath: string): Se
 export interface ProxyRecorderOptions {
   target: string;
   outDir: string;
+  token?: string;
 }
 
 export interface ProxyRecording {
@@ -112,7 +114,11 @@ function sanitizeFileName(method: string, path: string): string {
 
 export function createProxyRecorderServer(options: ProxyRecorderOptions): Server {
   const targetUrl = options.target.replace(/\/$/, "");
+  const publicBind = isPublicBind(process.env.HOST ?? "127.0.0.1");
   return createServer((request, response) => {
+    if (publicBind && !isAuthorized(request, options.token)) {
+      return problem(response, 401, "Unauthorized");
+    }
     void handleProxyRecordedRequest(request, response, targetUrl, options.outDir).catch((error: unknown) => {
       console.error("[openapi-mock] falha ao encaminhar requisição:", error);
       if (response.headersSent) return response.destroy();
@@ -139,7 +145,8 @@ async function handleProxyRecordedRequest(
   const upstream = await fetch(`${targetUrl}${path}`, {
     method,
     headers: requestHeaders,
-    body: bodyBuffer.length ? new Uint8Array(bodyBuffer) : undefined
+    body: bodyBuffer.length ? new Uint8Array(bodyBuffer) : undefined,
+    redirect: "error"
   });
   const responseBodyBuffer = Buffer.from(await upstream.arrayBuffer());
   const responseHeaders = fetchHeadersToObject(upstream.headers);
