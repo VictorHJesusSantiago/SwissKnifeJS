@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { isAuthorized, json, problem, readJson } from "../../core/src/http.js";
 import { applyRateLimit, RateLimiter } from "../../core/src/rateLimit.js";
 import { parsePageParams, paginate, stripApiVersion } from "../../core/src/api.js";
-import { serve } from "../../core/src/lifecycle.js";
+import { isPublicBind, serve } from "../../core/src/lifecycle.js";
 import { createLogger, type Logger } from "../../core/src/logger.js";
 import { HttpMetrics, METRICS_CONTENT_TYPE } from "../../core/src/metrics.js";
 import { LogStore, type LogEntry } from "./store.js";
@@ -47,6 +47,7 @@ export async function buildLogServer(config: LogServerConfig = {}): Promise<Serv
 
   const adminToken = config.adminToken ?? process.env.LOGS_ADMIN_TOKEN;
   const ingestToken = config.ingestToken ?? process.env.LOGS_INGEST_TOKEN;
+  const publicBind = isPublicBind(process.env.HOST ?? "127.0.0.1");
   if (!adminToken) logger.warn("LOGS_ADMIN_TOKEN não definido: rotas de configuração responderão 401");
 
   const limiter = new RateLimiter({
@@ -90,12 +91,14 @@ export async function buildLogServer(config: LogServerConfig = {}): Promise<Serv
         return json(response, 201, entry);
       }
 
-      if (request.method === "GET" && pathname === "/logs")
+      if (request.method === "GET" && pathname === "/logs") {
+        if (publicBind && !isAuthorized(request, adminToken)) return problem(response, 401, "Unauthorized", undefined, traceId);
         return json(response, 200, await store.query({
           service: url.searchParams.get("service") ?? undefined, level: url.searchParams.get("level") ?? undefined,
           search: url.searchParams.get("search") ?? undefined, traceId: url.searchParams.get("traceId") ?? undefined,
           limit: boundedLimit(url.searchParams.get("limit"))
         }));
+      }
 
       if (request.method === "POST" && pathname === "/logs/parse") {
         if (ingestToken && !isAuthorized(request, ingestToken)) return problem(response, 401, "Não autorizado", undefined, traceId);
@@ -124,6 +127,7 @@ export async function buildLogServer(config: LogServerConfig = {}): Promise<Serv
       }
 
       if (request.method === "GET" && pathname === "/logs/search") {
+        if (publicBind && !isAuthorized(request, adminToken)) return problem(response, 401, "Unauthorized", undefined, traceId);
         const q = url.searchParams.get("q") ?? "";
         const scanned = await store.query({ limit: maxScan });
         const matched = runQuery(q, scanned);
@@ -160,9 +164,12 @@ export async function buildLogServer(config: LogServerConfig = {}): Promise<Serv
         if (!isAuthorized(request, adminToken)) return problem(response, 401, "Não autorizado", undefined, traceId);
         return json(response, 201, await savedQueries.save(await readJson<{ name: string; query: string }>(request)));
       }
-      if (request.method === "GET" && pathname === "/saved-queries")
+      if (request.method === "GET" && pathname === "/saved-queries") {
+        if (publicBind && !isAuthorized(request, adminToken)) return problem(response, 401, "Unauthorized", undefined, traceId);
         return json(response, 200, await savedQueries.list());
+      }
       if (request.method === "GET" && pathname.startsWith("/saved-queries/") && pathname.endsWith("/run")) {
+        if (publicBind && !isAuthorized(request, adminToken)) return problem(response, 401, "Unauthorized", undefined, traceId);
         const name = decodeURIComponent(pathname.slice("/saved-queries/".length, -"/run".length));
         const saved = await savedQueries.get(name);
         if (!saved) return problem(response, 404, "Query salva não encontrada", undefined, traceId);
@@ -186,5 +193,10 @@ export async function buildLogServer(config: LogServerConfig = {}): Promise<Serv
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  serve(await buildLogServer(), { name: "Agregador de logs", port: Number(process.env.PORT ?? 4080) });
+  const adminToken = process.env.LOGS_ADMIN_TOKEN;
+  const ingestToken = process.env.LOGS_INGEST_TOKEN;
+  serve(await buildLogServer(), {
+    name: "Agregador de logs", port: Number(process.env.PORT ?? 4080),
+    requiredSecrets: [{ name: "LOGS_ADMIN_TOKEN", value: adminToken }, { name: "LOGS_INGEST_TOKEN", value: ingestToken }]
+  });
 }
