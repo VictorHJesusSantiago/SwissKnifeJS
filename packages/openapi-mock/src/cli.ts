@@ -12,8 +12,12 @@ if (args.record) {
   const target = stringArg(args, "target");
   const outDir = stringArg(args, "out", "./recordings");
   const port = numberArg(args, "port", 4010);
-  const server = createProxyRecorderServer({ target, outDir });
-  serve(server, { name: `Proxy de gravação -> ${target} (gravando em ${outDir})`, port });
+  const token = process.env.OPENAPI_PROXY_TOKEN;
+  const server = createProxyRecorderServer({ target, outDir, token });
+  serve(server, {
+    name: "OpenAPI recording proxy", port,
+    requiredSecrets: [{ name: "OPENAPI_PROXY_TOKEN", value: token }]
+  });
 } else if (args["generate-scenarios"]) {
   const recordingsDir = stringArg(args, "recordings", "./recordings");
   const outFile = stringArg(args, "out", "./scenarios.json");
